@@ -2,6 +2,7 @@ package security_test
 
 import (
 	"bytes"
+	"encoding/base32"
 	"encoding/base64"
 	"image/png"
 	"strings"
@@ -11,7 +12,7 @@ import (
 	"app/security"
 )
 
-const rfcSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+var rfcSecret = base32.StdEncoding.EncodeToString([]byte(strings.Repeat("1234567890", 2)))
 
 func TestTOTPMatchesRFC6238Vectors(t *testing.T) {
 	vectors := []struct {

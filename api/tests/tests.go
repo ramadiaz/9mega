@@ -6,7 +6,10 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/bootstrap"
+	"app/vault"
 )
+
+var vaultKey = vault.GenerateKey()
 
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	with = append([]laraveltest.Option{
@@ -18,7 +21,7 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 			"CACHE_STORE":          "memory",
 			"FEATURE_STORE":        "memory",
 			"MAIL_MAILER":          "log",
-			"MEGA_VAULT_KEY":       "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+			"MEGA_VAULT_KEY":       vaultKey,
 			"OTEL_SDK_DISABLED":    "true",
 			"QUEUE_CONNECTION":     "sync",
 			"SEARCH_ENGINE":        "database",
