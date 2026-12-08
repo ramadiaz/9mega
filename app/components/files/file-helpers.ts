@@ -1,4 +1,4 @@
-import { ApiRequestError } from "@/lib/api-client";
+import { ApiRequestError, apiUrl } from "@/lib/api-client";
 import { downloadZipDirect } from "@/lib/direct-zip";
 import { downloadSource, previewSource } from "@/lib/direct-download";
 import type { FileItem, NodeRef } from "@/lib/types";
@@ -39,9 +39,9 @@ export function triggerDownload(url: string, name?: string) {
 async function downloadZipProxy(items: Pick<FileItem, "accountId" | "id">[]) {
   let response: Response;
   try {
-    response = await fetch("/api/files/zip", {
+    response = await fetch(apiUrl("/api/files/zip"), {
       method: "POST",
-      credentials: "same-origin",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ items: items.map(toRef) }),
     });

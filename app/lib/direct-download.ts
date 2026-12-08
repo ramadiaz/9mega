@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-client";
 import { b64urlDecode, createCtrTransform, importCtrKey, unpackFileKey } from "@/lib/mega-crypto";
 import type { FileItem } from "@/lib/types";
 
@@ -19,7 +20,7 @@ export function downloadWorkerActive(): boolean {
 export async function registerDownloadWorker(): Promise<boolean> {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || !window.isSecureContext) return false;
   try {
-    await navigator.serviceWorker.register("/dl-sw.js", { scope: "/" });
+    await navigator.serviceWorker.register(`/dl-sw.js?api=${encodeURIComponent(process.env.NEXT_PUBLIC_API_URL ?? "")}`, { scope: "/" });
     return true;
   } catch {
     return false;
@@ -27,7 +28,7 @@ export async function registerDownloadWorker(): Promise<boolean> {
 }
 
 function proxyUrl(item: NodeId): string {
-  return `/api/files/${encodeURIComponent(item.accountId)}/${encodeURIComponent(item.id)}/download`;
+  return apiUrl(`/api/files/${encodeURIComponent(item.accountId)}/${encodeURIComponent(item.id)}/download`);
 }
 
 function workerUrl(item: NodeId): string {
@@ -43,7 +44,7 @@ export function downloadSource(item: NodeId): string {
 }
 
 export async function fetchDirectInfo(item: NodeId, signal?: AbortSignal): Promise<DirectInfo> {
-  const response = await fetch(`/api/files/${encodeURIComponent(item.accountId)}/${encodeURIComponent(item.id)}/direct`, { credentials: "same-origin", signal });
+  const response = await fetch(apiUrl(`/api/files/${encodeURIComponent(item.accountId)}/${encodeURIComponent(item.id)}/direct`), { credentials: "include", signal });
   if (!response.ok) {
     let message = "Gagal menyiapkan unduhan";
     try {

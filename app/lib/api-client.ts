@@ -8,12 +8,19 @@ export class ApiRequestError extends Error {
   }
 }
 
+export function apiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
+  if (!base) return path;
+  return `${base}${path.startsWith("/") ? "" : "/"}${path}`;
+}
+
 export async function requestJson<T>(url: string, init?: RequestInit, fallbackMessage = "Permintaan gagal"): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await fetch(apiUrl(url), {
       ...init,
-      credentials: "same-origin",
+      credentials: "include",
       headers: {
         ...(init?.body && typeof init.body === "string" ? { "Content-Type": "application/json" } : {}),
         ...init?.headers,

@@ -1,4 +1,5 @@
 const prefix = "/__dl/";
+const apiBase = (new URLSearchParams(self.location.search).get("api") || "").trim().replace(/\/+$/, "");
 const infoTtl = 10 * 60 * 1000;
 const blockSize = 16;
 const cache = new Map();
@@ -80,7 +81,7 @@ async function loadInfo(accountId, nodeId, force) {
   const id = accountId + "/" + nodeId;
   const hit = cache.get(id);
   if (!force && hit && Date.now() - hit.at < infoTtl) return hit.info;
-  const response = await fetch("/api/files/" + encodeURIComponent(accountId) + "/" + encodeURIComponent(nodeId) + "/direct", { credentials: "same-origin" });
+  const response = await fetch(apiBase + "/api/files/" + encodeURIComponent(accountId) + "/" + encodeURIComponent(nodeId) + "/direct", { credentials: "include" });
   if (!response.ok) {
     cache.delete(id);
     let message = "Gagal menyiapkan unduhan";

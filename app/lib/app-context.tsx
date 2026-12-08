@@ -2,8 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ApiRequestError, requestJson } from "@/lib/api-client";
-import type { AccountSummary, Job } from "@/lib/types";
+import { ApiRequestError, apiUrl, requestJson } from "@/lib/api-client";
+import { Button, Spinner } from "@/components/ui";
+import type { AccountSummary, AuthStatus, Job } from "@/lib/types";
 
 export type ToastKind = "ok" | "error" | "info";
 
@@ -26,6 +27,8 @@ type AppContextValue = {
   connected: boolean;
 };
 
+type GateState = "checking" | "ready" | "offline";
+
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function useApp(): AppContextValue {
@@ -45,6 +48,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [connected, setConnected] = useState(false);
   const toastId = useRef(0);
+  const [gate, setGate] = useState<GateState>("checking");
+  const [gateAttempt, setGateAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    requestJson<AuthStatus>("/api/auth/status", undefined, "Gagal memeriksa status")
+      .then((status) => {
+        if (cancelled) return;
+        if (status.authenticated) {
+          setGate("ready");
+          return;
+        }
+        router.replace("/login");
+      })
+      .catch(() => {
+        if (!cancelled) setGate("offline");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [router, gateAttempt]);
+
+  const retryGate = () => {
+    setGate("checking");
+    setGateAttempt((value) => value + 1);
+  };
 
   const dismissToast = useCallback((id: number) => {
     setToasts((current) => current.filter((item) => item.id !== id));
@@ -93,14 +122,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [handleUnauthorized]);
 
   useEffect(() => {
+    if (gate !== "ready") return;
     const timer = setTimeout(() => {
       void refreshAccounts();
       void loadJobs();
     }, 0);
     return () => clearTimeout(timer);
-  }, [refreshAccounts, loadJobs]);
+  }, [gate, refreshAccounts, loadJobs]);
 
   useEffect(() => {
+    if (gate !== "ready") return;
     let source: EventSource | null = null;
     let retry: ReturnType<typeof setTimeout> | null = null;
     let closed = false;
@@ -108,7 +139,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const connect = () => {
       if (closed) return;
-      source = new EventSource("/api/events");
+      source = new EventSource(apiUrl("/api/events"), { withCredentials: true });
       source.onopen = () => {
         delay = 1000;
         setConnected(true);
@@ -137,7 +168,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         source?.close();
         source = null;
         if (closed) return;
-        fetch("/api/auth/status", { credentials: "same-origin" })
+        fetch(apiUrl("/api/auth/status"), { credentials: "include" })
           .then((response) => response.json())
           .then((status: { authenticated?: boolean }) => {
             if (status.authenticated === false) {
@@ -160,7 +191,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (retry) clearTimeout(retry);
       source?.close();
     };
-  }, [loadJobs, refreshAccounts, router]);
+  }, [gate, loadJobs, refreshAccounts, router]);
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -181,6 +212,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }),
     [accounts, accountsLoaded, refreshAccounts, toast, toasts, dismissToast, jobs, uploadOpen, search, treeVersion, connected],
   );
+
+  if (gate !== "ready") {
+    return (
+      <div className="grid h-full place-items-center bg-background px-4">
+        {gate === "checking" ? (
+          <Spinner size={24} />
+        ) : (
+          <div className="space-y-3 text-center">
+            <p className="text-sm text-secondary-foreground">Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.</p>
+            <Button onClick={retryGate}>Coba lagi</Button>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

@@ -1,4 +1,4 @@
-import { ApiRequestError, requestJson } from "@/lib/api-client";
+import { ApiRequestError, apiUrl, requestJson } from "@/lib/api-client";
 import { FileMac, b64urlEncode, chunkLayout, ctrApply, importCipherKeys, randomBytes, type Bytes, type ChunkSpan } from "@/lib/mega-crypto";
 import type { FileItem } from "@/lib/types";
 
@@ -122,7 +122,7 @@ async function sendWithRetry(url: string, body: Bytes, signal: AbortSignal | und
 }
 
 function cancelSession(sessionId: string) {
-  void fetch(`/api/upload/direct/${encodeURIComponent(sessionId)}`, { method: "DELETE", credentials: "same-origin" }).catch(() => undefined);
+  void fetch(apiUrl(`/api/upload/direct/${encodeURIComponent(sessionId)}`), { method: "DELETE", credentials: "include" }).catch(() => undefined);
 }
 
 function shouldFallbackInit(error: unknown): boolean {
@@ -157,9 +157,9 @@ export async function uploadDirect(file: File, target: DirectTarget, options: Di
   const sendProgress = () => {
     reportTimer = null;
     lastReport = Date.now();
-    void fetch(`/api/upload/direct/${encodeURIComponent(session.sessionId)}`, {
+    void fetch(apiUrl(`/api/upload/direct/${encodeURIComponent(session.sessionId)}`), {
       method: "PATCH",
-      credentials: "same-origin",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ bytesDone: done }),
     }).catch(() => undefined);

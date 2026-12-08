@@ -1,4 +1,4 @@
-import { ApiRequestError } from "@/lib/api-client";
+import { ApiRequestError, apiUrl } from "@/lib/api-client";
 import { b64urlDecode, createCtrTransform, importCtrKey, unpackFileKey } from "@/lib/mega-crypto";
 import type { NodeRef } from "@/lib/types";
 import { ZipWriter, type ZipSink } from "@/lib/zip-writer";
@@ -85,9 +85,9 @@ export const zipProgress = {
 export async function fetchZipPlan(items: NodeRef[]): Promise<ZipPlan> {
   let response: Response;
   try {
-    response = await fetch("/api/files/zip/plan", {
+    response = await fetch(apiUrl("/api/files/zip/plan"), {
       method: "POST",
-      credentials: "same-origin",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ items }),
     });

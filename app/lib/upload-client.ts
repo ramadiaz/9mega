@@ -1,4 +1,4 @@
-import { ApiRequestError, errorMessage, requestJson } from "@/lib/api-client";
+import { ApiRequestError, apiUrl, errorMessage, requestJson } from "@/lib/api-client";
 import { DirectUnavailableError, uploadDirect } from "@/lib/direct-upload";
 import type { AccountSummary, FileItem } from "@/lib/types";
 
@@ -34,7 +34,7 @@ export function uploadFile(file: File, target: UploadTarget, onProgress: (loaded
     size: String(file.size),
   });
   const promise = new Promise<FileItem>((resolve, reject) => {
-    request.open("POST", `/api/upload?${query.toString()}`);
+    request.open("POST", apiUrl(`/api/upload?${query.toString()}`));
     request.withCredentials = true;
     request.responseType = "text";
     request.upload.onprogress = (event) => onProgress(event.loaded);

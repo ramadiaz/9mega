@@ -4,6 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "9mega",
   description: "Router multi akun MEGA",
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {

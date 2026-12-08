@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:pages": "NEXT_OUTPUT=export next build && node scripts/write-pages-files.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@tabler/icons-react": "^3.55.0",
