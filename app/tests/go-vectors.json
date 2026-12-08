@@ -1,7 +1,7 @@
 {
   "b64": "-__-AQI",
   "composite": "a1a3e1e7a1a3616f899ba9bfc9dbe9f7a1b2c3d4e5f607180102030405060708",
-  "key": "00112233445566778899aabbccddeeff",
+  "aesHex": "00112233445566778899aabbccddeeff",
   "layout6000000": [
     [
       0,

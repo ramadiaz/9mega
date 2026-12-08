@@ -19,7 +19,7 @@ import {
 } from "../lib/mega-crypto.ts";
 
 const vectors = JSON.parse(readFileSync(new URL("./go-vectors.json", import.meta.url), "utf8"));
-const key = hexToBytes(vectors.key);
+const key = hexToBytes(vectors.aesHex);
 const nonce = hexToBytes(vectors.nonce);
 
 function sample(length) {
@@ -103,7 +103,7 @@ test("composite key matches Go and round-trips", () => {
   const packed = packFileKey(key, nonce, mac);
   assert.equal(bytesToHex(packed), vectors.composite);
   const parts = unpackFileKey(packed);
-  assert.equal(bytesToHex(parts.aesKey), vectors.key);
+  assert.equal(bytesToHex(parts.aesKey), vectors.aesHex);
   assert.equal(bytesToHex(parts.nonce), vectors.nonce);
   assert.equal(bytesToHex(parts.mac), "0102030405060708");
   assert.throws(() => unpackFileKey(new Uint8Array(31)));
