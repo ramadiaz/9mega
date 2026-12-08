@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/JetBrainsMono-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Pantheon Artemis";
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+  src: url("/fonts/PantheonArtemis-700.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Segoe WPC", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-display: "Pantheon Artemis", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --color-background: #e6ebe6;
+  --color-foreground: #121a14;
+  --color-card: #dae0da;
+  --color-surface: #dce2dc;
+  --color-popover: #d5dcd5;
+  --color-muted: #d0d8d1;
+  --color-muted-foreground: #717872;
+  --color-dim: #8d938e;
+  --color-primary: #121a14;
+  --color-primary-foreground: #e6ebe6;
+  --color-secondary: #c8d0c8;
+  --color-secondary-foreground: #3a443d;
+  --color-accent: #c8d0c8;
+  --color-border: #bcc6bc;
+  --color-input: #bcc6bc;
+  --color-ring: #3f6b4c;
+  --color-destructive: #b8322f;
+  --color-ok: #3f6b4c;
+  --color-warn: #8a6d1f;
+
+  --radius-sm: 2.5px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-ring) 35%, transparent);
+  color: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-foreground) 20%, transparent);
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-foreground) 34%, transparent);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.field {
+  border: 1px solid var(--color-input);
+  background: color-mix(in srgb, var(--color-background) 60%, transparent);
+  transition: border-color 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.field:hover {
+  border-color: color-mix(in srgb, var(--color-ring) 45%, var(--color-input));
+}
+
+.field:focus,
+.field:focus-within {
+  border-color: var(--color-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-ring) 20%, transparent);
+  outline: none;
+}
+
+select.field {
+  appearance: none;
+  padding-right: 1.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23717872' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+}
+
+input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 1.125rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-muted);
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms;
+}
+
+input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 9999px;
+  background: var(--color-dim);
+  transition: transform 120ms, background-color 120ms;
+}
+
+input[type="checkbox"]:checked {
+  border-color: transparent;
+  background: var(--color-ring);
+}
+
+input[type="checkbox"]:checked::after {
+  background: var(--color-background);
+  transform: translateX(0.875rem);
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tile {
+  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+  border-radius: 4px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--tile-tint, #3f6b4c) 16%, transparent), transparent 70%),
+    var(--color-card);
+  transition: border-color 150ms;
+}
+
+button.tile:hover,
+.tile-hover:hover {
+  border-color: color-mix(in srgb, var(--color-ring) 55%, var(--color-border));
+}
+
+.tile-ok {
+  --tile-tint: #3f6b4c;
+}
+
+.tile-warm {
+  --tile-tint: #8a6d1f;
+}
+
+.tile-cool {
+  --tile-tint: #5d7a69;
+}
+
+.tile-hero {
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--tile-tint, #3f6b4c) 24%, transparent), transparent 75%),
+    var(--color-card);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #1e2d22 0%, #121a14 50%, #3f6b4c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.art-top {
+  height: 120px;
+  background: url("/art/artemis-top.png") center top / 160px auto no-repeat;
+  image-rendering: pixelated;
+  opacity: 0.9;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 70%, transparent);
+  pointer-events: none;
+}
+
+.art-bottom {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 133px;
+  background: url("/art/artemis-bottom.png") center bottom / 160px auto no-repeat;
+  image-rendering: pixelated;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 50%);
+  mask-image: linear-gradient(to bottom, transparent, #000 50%);
+  pointer-events: none;
+}
+
+.art-hero {
+  background: url("/art/artemis-statue.png") right bottom / auto 100% no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.banner-art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 16rem;
+  background-repeat: no-repeat;
+  background-position: right 1.25rem center;
+  background-size: auto 88%;
+  image-rendering: pixelated;
+  opacity: 0.8;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 30%);
+  mask-image: linear-gradient(to right, transparent, #000 30%);
+}
+
+.art-banner-statue { background-image: url("/art/artemis-statue.png"); }
+.art-banner-stag { background-image: url("/art/artemis-stag.png"); }
+.art-banner-eye { background-image: url("/art/artemis-eye.png"); }
+.art-banner-book { background-image: url("/art/artemis-book.png"); }
+.art-banner-deer { background-image: url("/art/artemis-deer.png"); }
+.art-banner-collage { background-image: url("/art/artemis-collage.png"); background-size: auto 70%; }
