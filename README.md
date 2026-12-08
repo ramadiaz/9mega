@@ -120,7 +120,7 @@ The container runs as a non-root user with a read-only filesystem, dropped capab
 | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins, exact match, for example `https://9mega.example.com` |
 | `TRUSTED_PROXIES` | CIDR of your reverse proxy, for example `172.18.0.0/16`, so client IPs and HTTPS are detected correctly |
 
-Reverse proxy: forward the API host to `9mega-api:8080` and paste `deploy/nginx-proxy-manager-advanced.conf` into the advanced tab. It turns off buffering, removes the body size limit and raises timeouts, which the event stream and proxy fallbacks need. Health check path: `/up`.
+Reverse proxy: forward the API host to `9mega-api:8080` and paste `deploy/nginx-proxy-manager-advanced.conf` into the advanced tab. It turns off buffering, removes the body size limit and raises timeouts, which the event stream and proxy fallbacks need. Do not add `proxy_http_version` there: Nginx Proxy Manager already emits it and a duplicate breaks the generated config. Health check path: `/up`.
 
 ### Frontend
 
