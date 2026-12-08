@@ -8,6 +8,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/admin"
+	"app/handlers/docs"
+	"app/handlers/integrations"
 	"app/security"
 )
 
@@ -21,7 +23,9 @@ func register(route *routing.Router, origins []string) {
 	api := route.Prefix("/api").JSON().Middleware(security.SameOrigin{Allowed: origins})
 
 	admin.RegisterPublic(api)
+	docs.Register(api)
 	Protected(api)
+	integrations.RegisterDevice(api)
 
 	api.Fallback(func(*web.Request) *web.Response {
 		return web.Abortf(http.StatusNotFound, "Data not found")
