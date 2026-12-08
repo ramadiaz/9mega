@@ -33,11 +33,11 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	if !rules.Valid(body.RoutingStrategy) {
-		return web.Abortf(http.StatusUnprocessableEntity, "Strategi routing tidak dikenal")
+		return web.Abortf(http.StatusUnprocessableEntity, "Unknown routing strategy")
 	}
 
 	if body.ReserveBytes < 0 {
-		return web.Abortf(http.StatusUnprocessableEntity, "Ruang cadangan tidak boleh negatif")
+		return web.Abortf(http.StatusUnprocessableEntity, "Reserved space cannot be negative")
 	}
 
 	body.ExcludedAccountIDs = unique(body.ExcludedAccountIDs)

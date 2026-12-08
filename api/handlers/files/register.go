@@ -45,7 +45,7 @@ type listResponse struct {
 }
 
 func allAccounts() crumb {
-	return crumb{Name: "Semua akun"}
+	return crumb{Name: "All accounts"}
 }
 
 func Index(r *web.Request) *web.Response {
@@ -59,7 +59,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	if view != "browse" && view != "trash" && view != "favorites" && view != "recent" {
-		return web.Abortf(http.StatusUnprocessableEntity, "Tampilan berkas tidak dikenal")
+		return web.Abortf(http.StatusUnprocessableEntity, "Unknown file view")
 	}
 
 	accounts := services.From(r).Pool
@@ -111,7 +111,7 @@ func Index(r *web.Request) *web.Response {
 		if folderID != "" {
 			entry, ok := account.Entry(folderID)
 			if !ok || entry.Kind != mega.KindFolder || account.Zone(folderID) != library.ZoneRoot {
-				return web.Abortf(http.StatusNotFound, "Folder tidak ditemukan")
+				return web.Abortf(http.StatusNotFound, "Folder not found")
 			}
 
 			parent = folderID
@@ -191,11 +191,11 @@ func validName(raw string) (string, *web.Response) {
 
 	switch {
 	case name == "":
-		return "", web.Abortf(http.StatusUnprocessableEntity, "Nama tidak boleh kosong")
+		return "", web.Abortf(http.StatusUnprocessableEntity, "Name cannot be empty")
 	case strings.Contains(name, "/"):
-		return "", web.Abortf(http.StatusUnprocessableEntity, "Nama tidak boleh mengandung tanda /")
+		return "", web.Abortf(http.StatusUnprocessableEntity, "Name cannot contain /")
 	case len([]rune(name)) > nameLimit:
-		return "", web.Abortf(http.StatusUnprocessableEntity, "Nama terlalu panjang (maksimal 255 karakter)")
+		return "", web.Abortf(http.StatusUnprocessableEntity, "Name is too long (maximum 255 characters)")
 	}
 
 	return name, nil
@@ -208,7 +208,7 @@ func CreateFolder(r *web.Request) *web.Response {
 	}
 
 	if body.AccountID == "" {
-		return web.Abortf(http.StatusUnprocessableEntity, "Akun tujuan wajib dipilih")
+		return web.Abortf(http.StatusUnprocessableEntity, "Destination account is required")
 	}
 
 	name, bad := validName(body.Name)
@@ -228,7 +228,7 @@ func CreateFolder(r *web.Request) *web.Response {
 	if body.ParentID != nil && *body.ParentID != "" {
 		entry, ok := client.Entry(*body.ParentID)
 		if !ok || entry.Kind != mega.KindFolder {
-			return web.Abortf(http.StatusNotFound, "Folder tujuan tidak ditemukan")
+			return web.Abortf(http.StatusNotFound, "Destination folder not found")
 		}
 
 		parent = *body.ParentID
@@ -258,7 +258,7 @@ func node(r *web.Request) (mega.Client, string, mega.Entry, *web.Response) {
 
 	entry, ok := client.Entry(nodeID)
 	if !ok || (entry.Kind != mega.KindFile && entry.Kind != mega.KindFolder) {
-		return nil, "", mega.Entry{}, web.Abortf(http.StatusNotFound, "Berkas tidak ditemukan")
+		return nil, "", mega.Entry{}, web.Abortf(http.StatusNotFound, "File not found")
 	}
 
 	return client, label, entry, nil
@@ -271,7 +271,7 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	if body.Name == nil && body.Favorite == nil {
-		return web.Abortf(http.StatusUnprocessableEntity, "Tidak ada perubahan yang dikirim")
+		return web.Abortf(http.StatusUnprocessableEntity, "No changes were sent")
 	}
 
 	var name string

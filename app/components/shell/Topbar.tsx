@@ -17,7 +17,7 @@ export function Topbar() {
       <div className="flex min-w-0 items-center gap-2">
         <span className="text-muted-foreground">9mega</span>
         <IconChevronRight size={12} className="text-dim" />
-        <span className="truncate text-foreground">{current?.label ?? "Halaman"}</span>
+        <span className="truncate text-foreground">{current?.label ?? "Page"}</span>
       </div>
       <div className="ml-auto flex items-center gap-2">
         <div className="field flex h-7 w-64 items-center gap-1.5 rounded-md px-2">
@@ -28,18 +28,18 @@ export function Topbar() {
             onKeyDown={(event) => {
               if (event.key === "Enter" && search.trim() && pathname !== "/files") router.push("/files");
             }}
-            placeholder="Cari berkas..."
-            aria-label="Cari berkas"
+            placeholder="Search files..."
+            aria-label="Search files"
             className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-dim"
           />
           {search && (
-            <button type="button" aria-label="Hapus pencarian" className="cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => setSearch("")}>
+            <button type="button" aria-label="Clear search" className="cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => setSearch("")}>
               <IconX size={12} />
             </button>
           )}
         </div>
         <Button variant="primary" onClick={openUpload}>
-          <IconUpload size={13} /> Unggah
+          <IconUpload size={13} /> Upload
         </Button>
       </div>
     </div>

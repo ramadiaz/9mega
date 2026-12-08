@@ -53,17 +53,17 @@ type Dialog =
   | { kind: "delete"; items: FileItem[] };
 
 const tabs: { id: Tab; label: string }[] = [
-  { id: "browse", label: "Semua" },
-  { id: "favorites", label: "Favorit" },
-  { id: "recent", label: "Terbaru" },
+  { id: "browse", label: "All" },
+  { id: "favorites", label: "Favorites" },
+  { id: "recent", label: "Recent" },
 ];
 
-const sortLabels: Record<SortKey, string> = { name: "Nama", size: "Ukuran", date: "Tanggal" };
+const sortLabels: Record<SortKey, string> = { name: "Name", size: "Size", date: "Date" };
 
 const emptyText: Record<Tab, string> = {
-  browse: "Folder ini kosong. Unggah berkas atau seret ke sini.",
-  favorites: "Belum ada berkas favorit.",
-  recent: "Belum ada berkas terbaru.",
+  browse: "This folder is empty. Upload files or drag them here.",
+  favorites: "No favorite files yet.",
+  recent: "No recent files yet.",
 };
 
 function FilesView() {
@@ -125,9 +125,9 @@ function FilesView() {
   const inFolder = tab === "browse" && !searching && account !== null;
   const targetValue = targetChoice ?? (inFolder ? "folder" : "auto");
   const uploadOptions = useMemo(() => {
-    const options = [{ value: "auto", label: "Otomatis (berdasarkan sisa kuota)" }];
-    if (inFolder) options.push({ value: "folder", label: "Folder saat ini" });
-    for (const item of accounts) if (item.status === "ready") options.push({ value: `acc:${item.id}`, label: `Akun ${item.label || item.email}` });
+    const options = [{ value: "auto", label: "Automatic (based on remaining quota)" }];
+    if (inFolder) options.push({ value: "folder", label: "Current folder" });
+    for (const item of accounts) if (item.status === "ready") options.push({ value: `acc:${item.id}`, label: `Account ${item.label || item.email}` });
     return options;
   }, [accounts, inFolder]);
 
@@ -166,8 +166,8 @@ function FilesView() {
   const toggleFavorite = async (targets: FileItem[]) => {
     const value = !targets.every((item) => item.favorite);
     const result = await runBatch(targets, (item) => patchNode(item, { favorite: value }));
-    if (result.failed > 0) toast(result.message ?? "Gagal memperbarui favorit", "error");
-    else toast(value ? "Ditandai favorit" : "Favorit dihapus", "ok");
+    if (result.failed > 0) toast(result.message ?? "Failed to update favorites", "error");
+    else toast(value ? "Marked as favorite" : "Removed from favorites", "ok");
     reload();
   };
 
@@ -177,22 +177,22 @@ function FilesView() {
       return;
     }
     try {
-      toast("Menyiapkan arsip ZIP...", "info");
+      toast("Preparing ZIP archive...", "info");
       await downloadZip(targets, (message) => toast(message, "info"));
     } catch (error) {
-      toast(errorMessage(error, "Gagal mengunduh"), "error");
+      toast(errorMessage(error, "Failed to download"), "error");
     }
   };
 
   const menuItems = (item: FileItem): MenuItem[] => {
-    const list: MenuItem[] = [{ label: item.directory ? "Buka" : previewKind(item) ? "Pratinjau" : "Buka", icon: <IconEye size={14} />, onClick: () => openItem(item) }];
-    list.push({ label: item.directory ? "Unduh ZIP" : "Unduh", icon: <IconDownload size={14} />, onClick: () => void download([item]) });
-    list.push({ label: "Ubah nama", icon: <IconPencil size={14} />, separated: true, onClick: () => setDialog({ kind: "rename", item }) });
-    list.push({ label: "Pindahkan", icon: <IconFolderSymlink size={14} />, onClick: () => setDialog({ kind: "transfer", operation: "move", items: [item] }) });
-    list.push({ label: "Salin", icon: <IconCopy size={14} />, onClick: () => setDialog({ kind: "transfer", operation: "copy", items: [item] }) });
-    list.push({ label: item.favorite ? "Hapus favorit" : "Tandai favorit", icon: item.favorite ? <IconStarFilled size={14} /> : <IconStar size={14} />, onClick: () => void toggleFavorite([item]) });
-    if (!item.directory) list.push({ label: "Bagikan tautan", icon: <IconShare size={14} />, onClick: () => setDialog({ kind: "share", item }) });
-    list.push({ label: "Hapus", icon: <IconTrash size={14} />, danger: true, separated: true, onClick: () => setDialog({ kind: "delete", items: [item] }) });
+    const list: MenuItem[] = [{ label: item.directory ? "Open" : previewKind(item) ? "Preview" : "Open", icon: <IconEye size={14} />, onClick: () => openItem(item) }];
+    list.push({ label: item.directory ? "Download ZIP" : "Download", icon: <IconDownload size={14} />, onClick: () => void download([item]) });
+    list.push({ label: "Rename", icon: <IconPencil size={14} />, separated: true, onClick: () => setDialog({ kind: "rename", item }) });
+    list.push({ label: "Move", icon: <IconFolderSymlink size={14} />, onClick: () => setDialog({ kind: "transfer", operation: "move", items: [item] }) });
+    list.push({ label: "Copy", icon: <IconCopy size={14} />, onClick: () => setDialog({ kind: "transfer", operation: "copy", items: [item] }) });
+    list.push({ label: item.favorite ? "Remove favorite" : "Mark as favorite", icon: item.favorite ? <IconStarFilled size={14} /> : <IconStar size={14} />, onClick: () => void toggleFavorite([item]) });
+    if (!item.directory) list.push({ label: "Share link", icon: <IconShare size={14} />, onClick: () => setDialog({ kind: "share", item }) });
+    list.push({ label: "Delete", icon: <IconTrash size={14} />, danger: true, separated: true, onClick: () => setDialog({ kind: "delete", items: [item] }) });
     return list;
   };
 
@@ -259,7 +259,7 @@ function FilesView() {
   const lastCrumb = path[path.length - 1];
   const fixedAccount = tab === "browse" && !searching ? (lastCrumb?.accountId ?? account) : null;
   const readyAccounts = accounts.filter((item) => item.status === "ready");
-  const crumbs = path.length > 0 ? path : [{ accountId: null, folderId: null, name: "Semua akun" }];
+  const crumbs = path.length > 0 ? path : [{ accountId: null, folderId: null, name: "All accounts" }];
 
   const rowHandlers = (item: FileItem, selected: boolean) => ({
     tabIndex: 0,
@@ -298,7 +298,7 @@ function FilesView() {
         setDragging(false);
         void collectDropped(event.dataTransfer)
           .then(startUpload)
-          .catch((error: unknown) => toast(errorMessage(error, "Gagal membaca berkas yang diseret"), "error"));
+          .catch((error: unknown) => toast(errorMessage(error, "Failed to read dropped files"), "error"));
       }}
       onKeyDown={containerKey}
     >
@@ -325,23 +325,23 @@ function FilesView() {
 
       {dragging && (
         <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center rounded-xl border-2 border-dashed border-ring bg-background/80 text-sm font-medium text-ring">
-          Lepas untuk mengunggah
+          Drop to upload
         </div>
       )}
 
       <PageHeader
-        subtitle={searching ? `Pencarian: ${debounced}` : tab === "browse" ? undefined : tab === "favorites" ? "Berkas favorit" : "50 berkas terbaru"}
+        subtitle={searching ? `Search: ${debounced}` : tab === "browse" ? undefined : tab === "favorites" ? "Favorite files" : "50 most recent files"}
         actions={
           <>
             <Button variant="primary" onClick={() => (panelOpen ? fileInput.current?.click() : setPanelOpen(true))}>
               <IconUpload size={14} />
-              Unggah
+              Upload
             </Button>
             <Button onClick={() => setDialog({ kind: "newFolder" })} disabled={readyAccounts.length === 0 || tab !== "browse" || searching}>
               <IconFolderPlus size={14} />
-              Folder baru
+              New folder
             </Button>
-            <Button aria-label="Segarkan" onClick={reload}>
+            <Button aria-label="Refresh" onClick={reload}>
               <IconRefresh size={14} />
             </Button>
           </>
@@ -352,7 +352,7 @@ function FilesView() {
         <div className="mb-4 rounded-lg border border-border bg-card p-3">
           <div className="mb-2 flex items-center justify-between gap-3 text-xs">
             <span className="min-w-0 truncate font-medium text-foreground">
-              Menyusun arsip ZIP · berkas {zip.fileIndex} dari {zip.fileCount} · {zip.current}
+              Building ZIP archive · file {zip.fileIndex} of {zip.fileCount} · {zip.current}
             </span>
             <span className="shrink-0 text-muted-foreground">
               {formatBytes(zip.done)} / {formatBytes(zip.total)}
@@ -395,7 +395,7 @@ function FilesView() {
             }}
           />
           {tab === "browse" && !searching && (
-            <nav aria-label="Lokasi" className="flex flex-wrap items-center gap-1 text-xs">
+            <nav aria-label="Location" className="flex flex-wrap items-center gap-1 text-xs">
               {crumbs.map((crumb, index) => (
                 <span key={`${crumb.accountId}/${crumb.folderId}/${index}`} className="flex items-center gap-1">
                   {index > 0 && <IconChevronRight size={12} className="text-muted-foreground" />}
@@ -428,58 +428,58 @@ function FilesView() {
               }}
             >
               <IconX size={12} />
-              Hapus pencarian
+              Clear search
             </Button>
           )}
         </div>
         <div className="flex items-center gap-2">
           <select
-            aria-label="Urutkan"
+            aria-label="Sort"
             className="field h-7 rounded-md px-2 text-xs text-foreground outline-none"
             value={sortKey ?? ""}
             onChange={(event) => setSortKey(event.target.value === "" ? null : (event.target.value as SortKey))}
           >
-            <option value="">Urutan bawaan</option>
+            <option value="">Default order</option>
             {(Object.keys(sortLabels) as SortKey[]).map((key) => (
               <option key={key} value={key}>
-                Urut: {sortLabels[key]}
+                Sort: {sortLabels[key]}
               </option>
             ))}
           </select>
-          <Button small variant="ghost" aria-label="Balik urutan" disabled={!sortKey} onClick={() => setSortDir(sortDir === "asc" ? "desc" : "asc")}>
+          <Button small variant="ghost" aria-label="Reverse order" disabled={!sortKey} onClick={() => setSortDir(sortDir === "asc" ? "desc" : "asc")}>
             {sortDir === "asc" ? <IconSortAscending size={14} /> : <IconSortDescending size={14} />}
           </Button>
-          <Button small variant="ghost" aria-label={layout === "list" ? "Tampilan grid" : "Tampilan daftar"} onClick={() => setLayout(layout === "list" ? "grid" : "list")}>
+          <Button small variant="ghost" aria-label={layout === "list" ? "Grid view" : "List view"} onClick={() => setLayout(layout === "list" ? "grid" : "list")}>
             {layout === "list" ? <IconLayoutGrid size={14} /> : <IconList size={14} />}
           </Button>
         </div>
       </div>
 
       {selectedItems.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs" role="toolbar" aria-label="Aksi massal">
-          <span className="font-medium">{selectedItems.length} dipilih</span>
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs" role="toolbar" aria-label="Bulk actions">
+          <span className="font-medium">{selectedItems.length} selected</span>
           <Button small onClick={() => void download(selectedItems)}>
             <IconDownload size={12} />
-            Unduh ZIP
+            Download ZIP
           </Button>
           <Button small onClick={() => setDialog({ kind: "transfer", operation: "move", items: selectedItems })}>
             <IconFolderSymlink size={12} />
-            Pindahkan
+            Move
           </Button>
           <Button small onClick={() => setDialog({ kind: "transfer", operation: "copy", items: selectedItems })}>
             <IconCopy size={12} />
-            Salin
+            Copy
           </Button>
           <Button small onClick={() => void toggleFavorite(selectedItems)}>
             <IconStar size={12} />
-            Favorit
+            Favorite
           </Button>
           <Button small variant="danger" onClick={() => setDialog({ kind: "delete", items: selectedItems })}>
             <IconTrash size={12} />
-            Hapus
+            Delete
           </Button>
           <Button small variant="ghost" onClick={() => setKeys([])}>
-            Batal pilih
+            Clear selection
           </Button>
         </div>
       )}
@@ -489,7 +489,7 @@ function FilesView() {
           <div className="space-y-2">
             <p className="text-destructive">{error}</p>
             <Button small onClick={reload}>
-              Coba lagi
+              Try again
             </Button>
           </div>
         </EmptyState>
@@ -500,19 +500,19 @@ function FilesView() {
           ))}
         </div>
       ) : sorted.length === 0 ? (
-        <EmptyState>{searching ? `Tidak ada hasil untuk "${debounced}".` : emptyText[tab]}</EmptyState>
+        <EmptyState>{searching ? `No results for "${debounced}".` : emptyText[tab]}</EmptyState>
       ) : layout === "list" ? (
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-border text-muted-foreground">
               <tr>
                 <th className="w-9 px-3 py-2">
-                  <input type="checkbox" aria-label="Pilih semua" checked={allSelected} onChange={() => setKeys(allSelected ? [] : sorted.map(nodeKey))} />
+                  <input type="checkbox" aria-label="Select all" checked={allSelected} onChange={() => setKeys(allSelected ? [] : sorted.map(nodeKey))} />
                 </th>
-                <th className="px-2 py-2 font-medium">Nama</th>
-                <th className="hidden px-2 py-2 font-medium md:table-cell">Akun</th>
-                <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Ukuran</th>
-                <th className="hidden px-2 py-2 font-medium lg:table-cell">Diubah</th>
+                <th className="px-2 py-2 font-medium">Name</th>
+                <th className="hidden px-2 py-2 font-medium md:table-cell">Account</th>
+                <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Size</th>
+                <th className="hidden px-2 py-2 font-medium lg:table-cell">Modified</th>
                 <th className="w-10 px-2 py-2" />
               </tr>
             </thead>
@@ -526,7 +526,7 @@ function FilesView() {
                     className={`cursor-default border-b border-border outline-none last:border-0 focus-visible:ring-2 focus-visible:ring-ring ${selected ? "bg-secondary" : "hover:bg-muted"}`}
                   >
                     <td className="px-3 py-2" onClick={(event) => event.stopPropagation()}>
-                      <input type="checkbox" aria-label={`Pilih ${item.name}`} checked={selected} onChange={() => toggleKey(item)} />
+                      <input type="checkbox" aria-label={`Select ${item.name}`} checked={selected} onChange={() => toggleKey(item)} />
                     </td>
                     <td className="max-w-0 px-2 py-2">
                       <div className="flex items-center gap-2">
@@ -534,8 +534,8 @@ function FilesView() {
                         <span className="min-w-0 truncate font-medium text-foreground" title={item.name}>
                           {item.name}
                         </span>
-                        {item.favorite && <IconStarFilled size={12} className="shrink-0 text-warn" aria-label="Favorit" />}
-                        {item.shared && <IconLink size={12} className="shrink-0 text-ok" aria-label="Dibagikan" />}
+                        {item.favorite && <IconStarFilled size={12} className="shrink-0 text-warn" aria-label="Favorite" />}
+                        {item.shared && <IconLink size={12} className="shrink-0 text-ok" aria-label="Shared" />}
                       </div>
                     </td>
                     <td className="hidden px-2 py-2 md:table-cell">
@@ -563,7 +563,7 @@ function FilesView() {
                 className={`relative flex cursor-default flex-col gap-2 rounded-lg border p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? "border-ring bg-secondary" : "border-border bg-card hover:bg-muted"}`}
               >
                 <div className="flex items-start justify-between" onClick={(event) => event.stopPropagation()}>
-                  <input type="checkbox" aria-label={`Pilih ${item.name}`} checked={selected} onChange={() => toggleKey(item)} />
+                  <input type="checkbox" aria-label={`Select ${item.name}`} checked={selected} onChange={() => toggleKey(item)} />
                   <Menu items={menuItems(item)} />
                 </div>
                 <div className="grid place-items-center py-2">
@@ -574,8 +574,8 @@ function FilesView() {
                     <span className="truncate text-xs font-medium text-foreground" title={item.name}>
                       {item.name}
                     </span>
-                    {item.favorite && <IconStarFilled size={11} className="shrink-0 text-warn" aria-label="Favorit" />}
-                    {item.shared && <IconLink size={11} className="shrink-0 text-ok" aria-label="Dibagikan" />}
+                    {item.favorite && <IconStarFilled size={11} className="shrink-0 text-warn" aria-label="Favorite" />}
+                    {item.shared && <IconLink size={11} className="shrink-0 text-ok" aria-label="Shared" />}
                   </div>
                   <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                     <Badge tone="brand">{item.accountLabel}</Badge>
@@ -591,7 +591,7 @@ function FilesView() {
       {entries.some((entry) => entry.status === "uploading") && (
         <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <IconArrowsTransferDown size={12} />
-          Unggahan berjalan. Pantau semua transfer di halaman Transfer.
+          Upload in progress. Track all transfers on the Transfers page.
         </p>
       )}
 
@@ -612,23 +612,23 @@ function FilesView() {
       {dialog?.kind === "preview" && <PreviewDialog item={dialog.item} onClose={closeDialog} />}
       {dialog?.kind === "delete" && (
         <ConfirmDialog
-          title="Pindahkan ke sampah"
-          confirmLabel="Hapus"
+          title="Move to trash"
+          confirmLabel="Delete"
           message={
             dialog.items.length === 1
-              ? `"${dialog.items[0].name}" akan dipindahkan ke sampah. Anda bisa memulihkannya dari halaman Sampah.`
-              : `${dialog.items.length} item akan dipindahkan ke sampah. Anda bisa memulihkannya dari halaman Sampah.`
+              ? `"${dialog.items[0].name}" will be moved to the trash. You can restore it from the Trash page.`
+              : `${dialog.items.length} items will be moved to the trash. You can restore them from the Trash page.`
           }
           onClose={closeDialog}
           onConfirm={async () => {
             const result = await runBatch(dialog.items, (item) => removeNode(item, false));
             reload();
             if (result.failed > 0) {
-              toast(result.message ?? "Gagal menghapus", "error");
+              toast(result.message ?? "Failed to delete", "error");
               return false;
             }
             setKeys([]);
-            toast("Dipindahkan ke sampah", "ok");
+            toast("Moved to trash", "ok");
             return true;
           }}
         />

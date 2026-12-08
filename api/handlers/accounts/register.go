@@ -106,7 +106,7 @@ func Store(r *web.Request) *web.Response {
 
 	email := strings.TrimSpace(body.Email)
 	if !strings.Contains(email, "@") || strings.ContainsAny(email, " \t") {
-		return web.Abortf(http.StatusUnprocessableEntity, "Email MEGA tidak valid")
+		return web.Abortf(http.StatusUnprocessableEntity, "Invalid MEGA email")
 	}
 
 	if body.Password == "" {
@@ -114,7 +114,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	if len([]rune(strings.TrimSpace(body.Label))) > labelLimit {
-		return web.Abortf(http.StatusUnprocessableEntity, "Label terlalu panjang (maksimal 80 karakter)")
+		return web.Abortf(http.StatusUnprocessableEntity, "Label is too long (maximum 80 characters)")
 	}
 
 	id, err := services.From(r).Pool.Add(r, email, body.Password, body.Label, strings.TrimSpace(body.SecondFactorCode))
@@ -137,11 +137,11 @@ func Update(r *web.Request) *web.Response {
 
 	label := strings.TrimSpace(body.Label)
 	if label == "" {
-		return web.Abortf(http.StatusUnprocessableEntity, "Label tidak boleh kosong")
+		return web.Abortf(http.StatusUnprocessableEntity, "Label cannot be empty")
 	}
 
 	if len([]rune(label)) > labelLimit {
-		return web.Abortf(http.StatusUnprocessableEntity, "Label terlalu panjang (maksimal 80 karakter)")
+		return web.Abortf(http.StatusUnprocessableEntity, "Label is too long (maximum 80 characters)")
 	}
 
 	if err := services.From(r).Pool.Rename(r, r.PathValue("id"), label); err != nil {
@@ -191,15 +191,15 @@ func Relogin(r *web.Request) *web.Response {
 func loginFailure(err error) *web.Response {
 	switch {
 	case errors.Is(err, pool.ErrNotFound):
-		return web.Abortf(http.StatusNotFound, "Akun tidak ditemukan")
+		return web.Abortf(http.StatusNotFound, "Account not found")
 	case errors.Is(err, pool.ErrExists):
-		return web.Abortf(http.StatusConflict, "Akun MEGA ini sudah ditambahkan")
+		return web.Abortf(http.StatusConflict, "This MEGA account has already been added")
 	case errors.Is(err, pool.ErrMismatch):
-		return web.Abortf(http.StatusUnprocessableEntity, "Email dan password itu milik akun MEGA yang berbeda")
+		return web.Abortf(http.StatusUnprocessableEntity, "That email and password belong to a different MEGA account")
 	case errors.Is(err, mega.EMFAREQUIRED):
-		return web.Abortf(http.StatusUnprocessableEntity, "Kode verifikasi dua langkah diperlukan")
+		return web.Abortf(http.StatusUnprocessableEntity, "Two-step verification code required")
 	case errors.Is(err, mega.ENOENT), errors.Is(err, mega.EKEY), errors.Is(err, mega.EARGS):
-		return web.Abortf(http.StatusUnprocessableEntity, "Email atau password MEGA salah")
+		return web.Abortf(http.StatusUnprocessableEntity, "Incorrect MEGA email or password")
 	case errors.Is(err, mega.EBLOCKED):
 		return web.Abortf(http.StatusForbidden, "Akun MEGA ini diblokir")
 	case errors.Is(err, mega.ERATELIMIT), errors.Is(err, mega.ETOOMANY):

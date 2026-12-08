@@ -35,7 +35,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	if body.Operation != transfer.OperationMove && body.Operation != transfer.OperationCopy {
-		return web.Abortf(http.StatusUnprocessableEntity, "Operasi harus move atau copy")
+		return web.Abortf(http.StatusUnprocessableEntity, "Operation must be move or copy")
 	}
 
 	if len(body.Items) == 0 {
@@ -43,7 +43,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	if body.Target.AccountID == "" {
-		return web.Abortf(http.StatusUnprocessableEntity, "Akun tujuan wajib diisi")
+		return web.Abortf(http.StatusUnprocessableEntity, "Destination account is required")
 	}
 
 	transfers := services.From(r).Transfers
@@ -52,7 +52,7 @@ func Store(r *web.Request) *web.Response {
 	jobID, done, err := transfers.Run(r, body.Operation, body.Items, body.Target)
 	if err != nil {
 		if errors.Is(err, pool.ErrNotFound) {
-			return web.Abortf(http.StatusNotFound, "Akun tidak ditemukan")
+			return web.Abortf(http.StatusNotFound, "Account not found")
 		}
 
 		var failure *transfer.Failure

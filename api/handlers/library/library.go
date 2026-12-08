@@ -256,7 +256,7 @@ func failureMessage(accounts *pool.Pool, id string) string {
 		return pool.ExpiredMessage
 	}
 
-	return "Gagal menghubungi MEGA untuk akun ini"
+	return "Failed to reach MEGA for this account"
 }
 
 func open(ctx context.Context, accounts *pool.Pool, info pool.Info) (*Account, error) {
@@ -330,15 +330,15 @@ func Fail(accounts *pool.Pool, id string, err error) *web.Response {
 	case expired, errors.Is(err, pool.ErrExpired):
 		return web.Abortf(http.StatusConflict, "%s", pool.ExpiredMessage)
 	case errors.Is(err, pool.ErrNotFound):
-		return web.Abortf(http.StatusNotFound, "Akun tidak ditemukan")
+		return web.Abortf(http.StatusNotFound, "Account not found")
 	case errors.Is(err, mega.ENOENT):
-		return web.Abortf(http.StatusNotFound, "Berkas tidak ditemukan")
+		return web.Abortf(http.StatusNotFound, "File not found")
 	case errors.Is(err, mega.EEXIST):
-		return web.Abortf(http.StatusConflict, "Nama sudah dipakai di folder ini")
+		return web.Abortf(http.StatusConflict, "Name is already used in this folder")
 	case errors.Is(err, mega.EOVERQUOTA), errors.Is(err, mega.EGOINGOVERQUOTA):
-		return web.Abortf(http.StatusInsufficientStorage, "Kuota MEGA akun ini penuh")
+		return web.Abortf(http.StatusInsufficientStorage, "This account's MEGA quota is full")
 	case errors.Is(err, mega.EARGS), errors.Is(err, mega.ECIRCULAR):
-		return web.Abortf(http.StatusUnprocessableEntity, "Operasi ini tidak bisa dilakukan pada item tersebut")
+		return web.Abortf(http.StatusUnprocessableEntity, "This operation cannot be performed on that item")
 	case errors.Is(err, mega.ERATELIMIT), errors.Is(err, mega.ETOOMANY):
 		return web.Abortf(http.StatusTooManyRequests, "MEGA membatasi permintaan, coba lagi sebentar lagi")
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):

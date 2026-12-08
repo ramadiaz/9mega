@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	SessionExpiredMessage = "Sesi berakhir, silakan masuk lagi"
-	CrossOriginMessage    = "Permintaan ditolak karena berasal dari situs lain"
+	SessionExpiredMessage = "Session expired, please sign in again"
+	CrossOriginMessage    = "Request rejected because it came from another site"
 )
 
 type RequireAdmin struct{}

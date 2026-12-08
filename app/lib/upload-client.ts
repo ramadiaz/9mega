@@ -50,16 +50,16 @@ export function uploadFile(file: File, target: UploadTarget, onProgress: (loaded
         resolve(data.item);
         return;
       }
-      reject(new ApiRequestError(data?.message ?? "Gagal mengunggah berkas", request.status));
+      reject(new ApiRequestError(data?.message ?? "Failed to upload file", request.status));
     };
-    request.onerror = () => reject(new ApiRequestError("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.", 0));
-    request.onabort = () => reject(new ApiRequestError("Unggahan dibatalkan", -1));
+    request.onerror = () => reject(new ApiRequestError("Cannot reach the server. Check your connection and try again.", 0));
+    request.onabort = () => reject(new ApiRequestError("Upload cancelled", -1));
     request.send(file);
   });
   return { promise, cancel: () => request.abort() };
 }
 
-const fallbackNotice = "Unggah langsung ke MEGA tidak tersedia, memakai jalur lewat server.";
+const fallbackNotice = "Direct upload to MEGA is not available, using the server route.";
 
 export function uploadSmart(file: File, target: UploadTarget, onProgress: (loaded: number) => void, onNotice: (message: string) => void = () => undefined): UploadHandle {
   const controller = new AbortController();
@@ -163,7 +163,7 @@ export class UploadQueue {
     }
     if (entry.status === "queued") {
       entry.status = "cancelled";
-      entry.message = "Dibatalkan";
+      entry.message = "Cancelled";
       this.commit();
     }
   }
@@ -210,7 +210,7 @@ export class UploadQueue {
         pending = requestJson<{ item: FileItem }>(
           "/api/files/folder",
           { method: "POST", body: JSON.stringify({ accountId: account, parentId: current, name }) },
-          "Gagal membuat folder",
+          "Failed to create folder",
         ).then((data) => data.item.id);
         this.folders.set(key, pending);
         pending.catch(() => this.folders.delete(key));
@@ -229,7 +229,7 @@ export class UploadQueue {
       let target = entry.target;
       if (entry.dirs.length > 0) {
         const account = target.account === "auto" ? this.pickAccount() : target.account;
-        if (!account) throw new ApiRequestError("Tidak ada akun yang siap untuk menerima folder", 0);
+        if (!account) throw new ApiRequestError("No account is ready to receive the folder", 0);
         const folder = await this.ensureDirs(account, target.account === "auto" ? null : target.folder, entry.dirs);
         target = { account, folder };
       }
@@ -249,10 +249,10 @@ export class UploadQueue {
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === -1) {
         entry.status = "cancelled";
-        entry.message = "Dibatalkan";
+        entry.message = "Cancelled";
       } else {
         entry.status = "error";
-        entry.message = errorMessage(error, "Gagal mengunggah berkas");
+        entry.message = errorMessage(error, "Failed to upload file");
         if (error instanceof ApiRequestError && error.status === 507) {
           entry.insufficient = true;
           this.onWarning(entry.message);

@@ -41,8 +41,8 @@ export default function TrashPage() {
     const result = await runBatch(targets, restoreNode);
     setBusy(false);
     reload();
-    if (result.failed > 0) toast(result.message ?? "Gagal memulihkan", "error");
-    else toast(targets.length === 1 ? "Berkas dipulihkan" : `${targets.length} item dipulihkan`, "ok");
+    if (result.failed > 0) toast(result.message ?? "Failed to restore", "error");
+    else toast(targets.length === 1 ? "File restored" : `${targets.length} items restored`, "ok");
     setSelection([]);
   };
 
@@ -57,24 +57,24 @@ export default function TrashPage() {
     }
   };
 
-  const scopeLabel = emptyAccount ? (accountsInTrash.find(([id]) => id === emptyAccount)?.[1] ?? "akun ini") : "semua akun";
+  const scopeLabel = emptyAccount ? (accountsInTrash.find(([id]) => id === emptyAccount)?.[1] ?? "this account") : "all accounts";
 
   return (
     <div onKeyDown={onKey}>
       <PageHeader
-        subtitle={items.length > 0 ? `${items.length} item di sampah` : undefined}
+        subtitle={items.length > 0 ? `${items.length} items in trash` : undefined}
         actions={
           <>
-            <Button aria-label="Segarkan" onClick={reload}>
+            <Button aria-label="Refresh" onClick={reload}>
               <IconRefresh size={14} />
             </Button>
             <select
-              aria-label="Cakupan pengosongan"
+              aria-label="Empty trash scope"
               className="field h-8 rounded-md px-2 text-xs text-foreground outline-none"
               value={emptyAccount}
               onChange={(event) => setEmptyAccount(event.target.value)}
             >
-              <option value="">Semua akun</option>
+              <option value="">All accounts</option>
               {accountsInTrash.map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
@@ -85,20 +85,20 @@ export default function TrashPage() {
               label={
                 <>
                   <IconTrashX size={14} />
-                  Kosongkan sampah
+                  Empty trash
                 </>
               }
-              title="Kosongkan sampah"
-              message={`Seluruh isi sampah untuk ${scopeLabel} akan dihapus permanen dan tidak bisa dipulihkan. Lanjutkan?`}
-              confirmLabel="Kosongkan permanen"
+              title="Empty trash"
+              message={`Everything in the trash for ${scopeLabel} will be permanently deleted and cannot be restored. Continue?`}
+              confirmLabel="Empty permanently"
               disabled={items.length === 0}
               onConfirm={async () => {
                 try {
                   await emptyTrash(emptyAccount || undefined);
-                  toast("Sampah dikosongkan", "ok");
+                  toast("Trash emptied", "ok");
                   setSelection([]);
                 } catch (error) {
-                  toast(error instanceof Error ? error.message : "Gagal mengosongkan sampah", "error");
+                  toast(error instanceof Error ? error.message : "Failed to empty trash", "error");
                 }
                 reload();
               }}
@@ -108,18 +108,18 @@ export default function TrashPage() {
       />
 
       {selected.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs" role="toolbar" aria-label="Aksi massal">
-          <span className="font-medium">{selected.length} dipilih</span>
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs" role="toolbar" aria-label="Bulk actions">
+          <span className="font-medium">{selected.length} selected</span>
           <Button small busy={busy} onClick={() => void restore(selected)}>
             <IconArrowBackUp size={12} />
-            Pulihkan
+            Restore
           </Button>
           <Button small variant="danger" onClick={() => setPurge(selected)}>
             <IconTrashX size={12} />
-            Hapus permanen
+            Delete permanently
           </Button>
           <Button small variant="ghost" onClick={() => setSelection([])}>
-            Batal pilih
+            Clear selection
           </Button>
         </div>
       )}
@@ -129,7 +129,7 @@ export default function TrashPage() {
           <div className="space-y-2">
             <p className="text-destructive">{error}</p>
             <Button small onClick={reload}>
-              Coba lagi
+              Try again
             </Button>
           </div>
         </EmptyState>
@@ -140,7 +140,7 @@ export default function TrashPage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <EmptyState>Sampah kosong.</EmptyState>
+        <EmptyState>Trash is empty.</EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-left text-xs">
@@ -149,16 +149,16 @@ export default function TrashPage() {
                 <th className="w-9 px-3 py-2">
                   <input
                     type="checkbox"
-                    aria-label="Pilih semua"
+                    aria-label="Select all"
                     checked={allSelected}
                     onChange={() => setSelection(allSelected ? [] : items.map(nodeKey))}
                   />
                 </th>
-                <th className="px-2 py-2 font-medium">Nama</th>
-                <th className="hidden px-2 py-2 font-medium md:table-cell">Akun</th>
-                <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Ukuran</th>
-                <th className="hidden px-2 py-2 font-medium lg:table-cell">Diubah</th>
-                <th className="px-2 py-2 text-right font-medium">Aksi</th>
+                <th className="px-2 py-2 font-medium">Name</th>
+                <th className="hidden px-2 py-2 font-medium md:table-cell">Account</th>
+                <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Size</th>
+                <th className="hidden px-2 py-2 font-medium lg:table-cell">Modified</th>
+                <th className="px-2 py-2 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -167,7 +167,7 @@ export default function TrashPage() {
                 return (
                   <tr key={nodeKey(item)} className={`border-b border-border last:border-0 ${checked ? "bg-secondary" : "hover:bg-muted"}`}>
                     <td className="px-3 py-2">
-                      <input type="checkbox" aria-label={`Pilih ${item.name}`} checked={checked} onChange={() => toggle(item)} />
+                      <input type="checkbox" aria-label={`Select ${item.name}`} checked={checked} onChange={() => toggle(item)} />
                     </td>
                     <td className="max-w-0 px-2 py-2">
                       <div className="flex items-center gap-2">
@@ -186,11 +186,11 @@ export default function TrashPage() {
                       <div className="flex justify-end gap-1">
                         <Button small variant="ghost" onClick={() => void restore([item])}>
                           <IconArrowBackUp size={12} />
-                          Pulihkan
+                          Restore
                         </Button>
-                        <Button small variant="ghost" className="text-destructive" aria-label={`Hapus permanen ${item.name}`} onClick={() => setPurge([item])}>
+                        <Button small variant="ghost" className="text-destructive" aria-label={`Delete permanently ${item.name}`} onClick={() => setPurge([item])}>
                           <IconTrashX size={12} />
-                          Hapus
+                          Delete
                         </Button>
                       </div>
                     </td>
@@ -204,23 +204,23 @@ export default function TrashPage() {
 
       {purge && (
         <ConfirmDialog
-          title="Hapus permanen"
-          confirmLabel="Hapus permanen"
+          title="Delete permanently"
+          confirmLabel="Delete permanently"
           message={
             purge.length === 1
-              ? `"${purge[0].name}" akan dihapus selamanya dan tidak bisa dipulihkan.`
-              : `${purge.length} item akan dihapus selamanya dan tidak bisa dipulihkan.`
+              ? `"${purge[0].name}" will be deleted forever and cannot be restored.`
+              : `${purge.length} items will be deleted forever and cannot be restored.`
           }
           onClose={closePurge}
           onConfirm={async () => {
             const result = await runBatch(purge, (item) => removeNode(item, true));
             reload();
             if (result.failed > 0) {
-              toast(result.message ?? "Gagal menghapus permanen", "error");
+              toast(result.message ?? "Failed to delete permanently", "error");
               return false;
             }
             setSelection([]);
-            toast("Dihapus permanen", "ok");
+            toast("Deleted permanently", "ok");
             return true;
           }}
         />

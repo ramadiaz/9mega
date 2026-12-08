@@ -54,7 +54,7 @@ func (m *Manager) accountsOrFail() (Accounts, error) {
 	defer m.mu.Unlock()
 
 	if m.accounts == nil {
-		return nil, &Failure{Message: "Layanan akun belum siap"}
+		return nil, &Failure{Message: "Account service is not ready"}
 	}
 
 	return m.accounts, nil
@@ -62,7 +62,7 @@ func (m *Manager) accountsOrFail() (Accounts, error) {
 
 func (m *Manager) Run(ctx context.Context, operation string, items []NodeRef, target Target) (string, bool, error) {
 	if operation != OperationMove && operation != OperationCopy {
-		return "", false, invalid("Operasi tidak dikenal")
+		return "", false, invalid("Unknown operation")
 	}
 
 	if len(items) == 0 {
@@ -85,7 +85,7 @@ func (m *Manager) Run(ctx context.Context, operation string, items []NodeRef, ta
 
 		folder, found := destination.Entry(parent)
 		if !found || (folder.Kind != mega.KindFolder && folder.Kind != mega.KindRoot) {
-			return "", false, invalid("Folder tujuan tidak ditemukan")
+			return "", false, invalid("Destination folder not found")
 		}
 	}
 
@@ -95,7 +95,7 @@ func (m *Manager) Run(ctx context.Context, operation string, items []NodeRef, ta
 
 	for _, item := range items {
 		if item.AccountID == "" || item.NodeID == "" {
-			return "", false, invalid("Item tidak valid")
+			return "", false, invalid("Invalid item")
 		}
 
 		if seen[item] {
@@ -116,11 +116,11 @@ func (m *Manager) Run(ctx context.Context, operation string, items []NodeRef, ta
 
 		entry, found := client.Entry(item.NodeID)
 		if !found || (entry.Kind != mega.KindFile && entry.Kind != mega.KindFolder) {
-			return "", false, invalid("Item tidak ditemukan")
+			return "", false, invalid("Item not found")
 		}
 
 		if item.AccountID == target.AccountID && entry.Kind == mega.KindFolder && within(client, parent, item.NodeID) {
-			return "", false, invalid("Folder tidak bisa dipindahkan atau disalin ke dalam dirinya sendiri")
+			return "", false, invalid("A folder cannot be moved or copied into itself")
 		}
 
 		unique = append(unique, item)
@@ -334,7 +334,7 @@ func (m *Manager) shortage(ctx context.Context, accounts Accounts, accountID str
 	}
 
 	if free < bytes {
-		return &Failure{Message: "Kuota akun tujuan tidak cukup untuk menampung berkas ini"}
+		return &Failure{Message: "Destination account quota is not enough for this file"}
 	}
 
 	return nil
@@ -344,7 +344,7 @@ func (m *Manager) accountFailure(accounts Accounts, id string, err error) error 
 	accounts.Report(id, err)
 
 	if errors.Is(err, pool.ErrNotFound) {
-		return &Failure{Message: "Akun tidak ditemukan", Err: pool.ErrNotFound}
+		return &Failure{Message: "Account not found", Err: pool.ErrNotFound}
 	}
 
 	var failure *Failure
@@ -531,7 +531,7 @@ func (r *runner) files(item *plan, parent string, entries []mega.Entry) error {
 				return err
 			}
 
-			log.Printf("transfer: export %q gagal, jatuh ke jalur stream: %v", entry.Name, err)
+			log.Printf("transfer: export %q failed, falling back to stream path: %v", entry.Name, err)
 
 			fallback = append(fallback, entry)
 
@@ -564,7 +564,7 @@ func (r *runner) files(item *plan, parent string, entries []mega.Entry) error {
 		case errors.Is(err, context.Canceled):
 			return err
 		default:
-			log.Printf("transfer: import %d berkas gagal, jatuh ke jalur stream: %v", len(links), err)
+			log.Printf("transfer: import of %d files failed, falling back to stream path: %v", len(links), err)
 
 			fallback = append(fallback, linked...)
 		}
@@ -588,7 +588,7 @@ func (r *runner) revoke(item *plan, entries []mega.Entry, links []mega.FileLink)
 		}
 
 		if err := item.account.Unshare(ctx, entries[index].Handle); err != nil {
-			log.Printf("transfer: gagal mencabut tautan %q: %v", entries[index].Name, err)
+			log.Printf("transfer: failed to revoke link %q: %v", entries[index].Name, err)
 		}
 	}
 }
@@ -641,7 +641,7 @@ func (r *runner) failure(accountID, name string, err error) error {
 
 	suffix := ""
 	if r.move {
-		suffix = "; sumber tidak dihapus"
+		suffix = "; source not deleted"
 	}
 
 	return &Failure{Message: "Gagal memproses \"" + name + "\"" + suffix, Err: err}

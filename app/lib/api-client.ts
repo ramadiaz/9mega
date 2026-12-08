@@ -15,7 +15,7 @@ export function apiUrl(path: string): string {
   return `${base}${path.startsWith("/") ? "" : "/"}${path}`;
 }
 
-export async function requestJson<T>(url: string, init?: RequestInit, fallbackMessage = "Permintaan gagal"): Promise<T> {
+export async function requestJson<T>(url: string, init?: RequestInit, fallbackMessage = "Request failed"): Promise<T> {
   let response: Response;
   try {
     response = await fetch(apiUrl(url), {
@@ -27,7 +27,7 @@ export async function requestJson<T>(url: string, init?: RequestInit, fallbackMe
       },
     });
   } catch {
-    throw new ApiRequestError("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.", 0);
+    throw new ApiRequestError("Cannot reach the server. Check your connection and try again.", 0);
   }
   let data: unknown = null;
   try {
@@ -45,6 +45,6 @@ export async function requestJson<T>(url: string, init?: RequestInit, fallbackMe
   return data as T;
 }
 
-export function errorMessage(error: unknown, fallback = "Terjadi kesalahan"): string {
+export function errorMessage(error: unknown, fallback = "Something went wrong"): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }

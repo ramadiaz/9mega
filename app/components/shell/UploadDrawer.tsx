@@ -35,22 +35,22 @@ export function UploadDrawer() {
         await uploadSmart(entry.file, { account, folder: null }, (sent) => patch(entry.id, { sent }), (message) => toast(message, "info")).promise;
         patch(entry.id, { state: "done", sent: entry.file.size });
       } catch (error) {
-        patch(entry.id, { state: "error", message: errorMessage(error, "Unggahan gagal") });
+        patch(entry.id, { state: "error", message: errorMessage(error, "Upload failed") });
       }
     }
     setRunning(false);
-    toast("Unggahan selesai diproses", "ok");
+    toast("Uploads processed", "ok");
     void refreshAccounts();
   };
 
   const pending = entries.some((entry) => entry.state === "waiting" || entry.state === "error");
 
   return (
-    <Modal title="Unggah berkas" onClose={closeUpload}>
+    <Modal title="Upload files" onClose={closeUpload}>
       <div className="space-y-3">
-        <Field label="Akun tujuan" hint="Otomatis memilih akun yang muat sesuai strategi routing di Pengaturan. Berkas masuk ke akar akun.">
+        <Field label="Destination account" hint="Automatically picks an account with enough space based on the routing strategy in Settings. Files go to the account root.">
           <select className={`${inputClass}`} value={account} onChange={(event) => setAccount(event.target.value)}>
-            <option value="auto">Otomatis</option>
+            <option value="auto">Automatic</option>
             {accounts
               .filter((item) => item.status === "ready")
               .map((item) => (
@@ -76,7 +76,7 @@ export function UploadDrawer() {
           className="flex w-full cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-border py-6 text-xs text-muted-foreground hover:border-ring hover:text-foreground"
         >
           <IconUpload size={18} />
-          Pilih berkas dari komputer
+          Choose files from your computer
         </button>
         {entries.length > 0 && (
           <ul className="max-h-64 space-y-2 overflow-auto">
@@ -88,7 +88,7 @@ export function UploadDrawer() {
                     {entry.state === "done" ? <IconCheck size={12} className="text-ok" /> : null}
                     {formatBytes(entry.file.size)}
                     {entry.state === "waiting" && (
-                      <button type="button" aria-label="Hapus dari daftar" className="cursor-pointer" onClick={() => setEntries((current) => current.filter((item) => item.id !== entry.id))}>
+                      <button type="button" aria-label="Remove from list" className="cursor-pointer" onClick={() => setEntries((current) => current.filter((item) => item.id !== entry.id))}>
                         <IconX size={12} />
                       </button>
                     )}
@@ -105,9 +105,9 @@ export function UploadDrawer() {
           </ul>
         )}
         <div className="flex justify-end gap-2 pt-1">
-          <Button onClick={closeUpload}>Tutup</Button>
+          <Button onClick={closeUpload}>Close</Button>
           <Button variant="primary" busy={running} disabled={!pending} onClick={() => void start()}>
-            Mulai unggah
+            Start upload
           </Button>
         </div>
       </div>

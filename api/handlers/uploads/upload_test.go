@@ -134,20 +134,20 @@ func TestUploadValidation(t *testing.T) {
 		status  int
 		message string
 	}{
-		{"empty name", uploadPath("h-alpha", "root", "", 1), []byte("x"), 422, "Nama berkas tidak boleh kosong"},
-		{"blank name", uploadPath("h-alpha", "root", "   ", 1), []byte("x"), 422, "Nama berkas tidak boleh kosong"},
-		{"slash", uploadPath("h-alpha", "root", "a/b", 1), []byte("x"), 422, "Nama berkas tidak boleh mengandung tanda /"},
-		{"control", uploadPath("h-alpha", "root", "a\nb", 1), []byte("x"), 422, "Nama berkas mengandung karakter yang tidak diizinkan"},
-		{"too long", uploadPath("h-alpha", "root", long, 1), []byte("x"), 422, "Nama berkas terlalu panjang (maksimal 255 karakter)"},
-		{"missing account", "/api/upload?name=a&size=1", []byte("x"), 422, "Akun tujuan wajib diisi"},
-		{"unknown account", uploadPath("tidak-ada", "root", "a", 1), []byte("x"), 404, "Akun tidak ditemukan"},
-		{"unknown folder", uploadPath("h-alpha", "tidak-ada", "a", 1), []byte("x"), 404, "Folder tujuan tidak ditemukan"},
-		{"file as folder", uploadPath("h-alpha", file, "a", 1), []byte("x"), 404, "Folder tujuan tidak ditemukan"},
-		{"trashed folder", uploadPath("h-alpha", trashed, "a", 1), []byte("x"), 404, "Folder tujuan tidak ditemukan"},
-		{"trash itself", uploadPath("h-alpha", alpha.TrashHandle(), "a", 1), []byte("x"), 404, "Folder tujuan tidak ditemukan"},
-		{"bad size", "/api/upload?account=h-alpha&name=a&size=abc", []byte("x"), 422, "Ukuran berkas tidak valid"},
-		{"negative size", "/api/upload?account=h-alpha&name=a&size=-5", []byte("x"), 422, "Ukuran berkas tidak valid"},
-		{"size mismatch header", uploadPath("h-alpha", "root", "a", 9), []byte("x"), 422, "Ukuran berkas tidak sesuai dengan isi yang dikirim"},
+		{"empty name", uploadPath("h-alpha", "root", "", 1), []byte("x"), 422, "File name cannot be empty"},
+		{"blank name", uploadPath("h-alpha", "root", "   ", 1), []byte("x"), 422, "File name cannot be empty"},
+		{"slash", uploadPath("h-alpha", "root", "a/b", 1), []byte("x"), 422, "File name cannot contain /"},
+		{"control", uploadPath("h-alpha", "root", "a\nb", 1), []byte("x"), 422, "File name contains disallowed characters"},
+		{"too long", uploadPath("h-alpha", "root", long, 1), []byte("x"), 422, "File name is too long (maximum 255 characters)"},
+		{"missing account", "/api/upload?name=a&size=1", []byte("x"), 422, "Destination account is required"},
+		{"unknown account", uploadPath("tidak-ada", "root", "a", 1), []byte("x"), 404, "Account not found"},
+		{"unknown folder", uploadPath("h-alpha", "tidak-ada", "a", 1), []byte("x"), 404, "Destination folder not found"},
+		{"file as folder", uploadPath("h-alpha", file, "a", 1), []byte("x"), 404, "Destination folder not found"},
+		{"trashed folder", uploadPath("h-alpha", trashed, "a", 1), []byte("x"), 404, "Destination folder not found"},
+		{"trash itself", uploadPath("h-alpha", alpha.TrashHandle(), "a", 1), []byte("x"), 404, "Destination folder not found"},
+		{"bad size", "/api/upload?account=h-alpha&name=a&size=abc", []byte("x"), 422, "Invalid file size"},
+		{"negative size", "/api/upload?account=h-alpha&name=a&size=-5", []byte("x"), 422, "Invalid file size"},
+		{"size mismatch header", uploadPath("h-alpha", "root", "a", 9), []byte("x"), 422, "File size does not match the content sent"},
 	}
 
 	for _, c := range cases {
@@ -192,7 +192,7 @@ func TestUploadBodyLengthMustMatchDeclaredSize(t *testing.T) {
 		t.Fatalf("short body status = %d: %s", res.Status, res.Body)
 	}
 
-	res.AssertJSON(map[string]string{"message": "Isi unggahan lebih pendek dari ukuran yang dinyatakan"})
+	res.AssertJSON(map[string]string{"message": "Upload content is shorter than the declared size"})
 
 	request = httptest.NewRequest(http.MethodPost, uploadPath("h-alpha", "root", "b.txt", 3), bytes.NewReader([]byte("123456")))
 	request.ContentLength = -1
@@ -228,7 +228,7 @@ func TestUploadInsufficientQuotaDoesNotReadBody(t *testing.T) {
 		t.Fatalf("status = %d: %s", res.Status, res.Body)
 	}
 
-	res.AssertJSON(map[string]string{"message": "Ruang penyimpanan akun Alpha tidak cukup untuk berkas ini"})
+	res.AssertJSON(map[string]string{"message": "Storage space of account Alpha is not enough for this file"})
 
 	if reader.read != 0 {
 		t.Fatalf("read %d body bytes before rejecting", reader.read)
@@ -339,14 +339,14 @@ func TestUploadAutoNothingFits(t *testing.T) {
 		t.Fatalf("status = %d: %s", res.Status, res.Body)
 	}
 
-	res.AssertJSON(map[string]string{"message": "Tidak ada akun dengan ruang kosong yang cukup untuk berkas ini"})
+	res.AssertJSON(map[string]string{"message": "No account has enough free space for this file"})
 }
 
 func TestUploadAutoWithoutAccounts(t *testing.T) {
 	f := newFleet(t)
 
 	f.client.PostBody(uploadPath("auto", "", "a", 1), "application/octet-stream", []byte("x")).AssertStatus(http.StatusConflict).
-		AssertJSON(map[string]string{"message": "Belum ada akun MEGA yang siap dipakai"})
+		AssertJSON(map[string]string{"message": "No MEGA account is ready to use yet"})
 }
 
 func TestUploadAutoSkipsBrokenAccounts(t *testing.T) {
@@ -382,7 +382,7 @@ func TestUploadAutoConcurrentRoundRobinIsSafe(t *testing.T) {
 		go func() {
 			res := f.client.PostBody(uploadPath("auto", "", fmt.Sprintf("c-%d", index), 4), "application/octet-stream", []byte("data"))
 			if res.Status != 200 {
-				results <- "gagal:" + res.Body
+				results <- "failed:" + res.Body
 
 				return
 			}
@@ -453,7 +453,7 @@ func TestUploadMegaFailuresAreReportedAndMapped(t *testing.T) {
 	alpha.failUpload = testsupport.ErrExpiredSession
 
 	f.client.PostBody(uploadPath("h-alpha", "root", "a", 1), "application/octet-stream", []byte("x")).AssertStatus(http.StatusConflict).
-		AssertJSON(map[string]string{"message": "Sesi MEGA kedaluwarsa, login ulang akun ini"})
+		AssertJSON(map[string]string{"message": "MEGA session expired, sign in to this account again"})
 
 	f.client.GetJSON("/api/accounts").AssertOK().AssertJSONPath("accounts.0.status", "error")
 }

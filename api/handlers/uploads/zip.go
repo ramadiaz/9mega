@@ -58,7 +58,7 @@ func SafeName(name string) string {
 	name = strings.TrimSpace(strings.ReplaceAll(name, "..", "_"))
 
 	if name == "" || name == "." {
-		return "berkas"
+		return "file"
 	}
 
 	return name
@@ -145,7 +145,7 @@ func Zip(r *web.Request) *web.Response {
 
 	for _, item := range body.Items {
 		if item.AccountID == "" || item.NodeID == "" {
-			return web.Abortf(http.StatusUnprocessableEntity, "Item yang dipilih tidak valid")
+			return web.Abortf(http.StatusUnprocessableEntity, "Selected item is invalid")
 		}
 
 		account, ok := loaded[item.AccountID]
@@ -162,7 +162,7 @@ func Zip(r *web.Request) *web.Response {
 
 		entry, found := account.Entry(item.NodeID)
 		if !found || !library.IsNode(entry) {
-			return web.Abortf(http.StatusNotFound, "Berkas tidak ditemukan")
+			return web.Abortf(http.StatusNotFound, "File not found")
 		}
 
 		plan.walk(account, entry, "")

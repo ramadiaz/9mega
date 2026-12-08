@@ -70,7 +70,7 @@ func TestAccountsCreateListRenameDelete(t *testing.T) {
 	f.client.GetJSON("/api/accounts").AssertOK().AssertJSONPath("accounts.0.label", "Utama")
 
 	f.client.PatchJSON("/api/accounts/h-alpha", map[string]string{"label": "  "}).AssertUnprocessable().
-		AssertJSON(map[string]string{"message": "Label tidak boleh kosong"})
+		AssertJSON(map[string]string{"message": "Label cannot be empty"})
 	f.client.PatchJSON("/api/accounts/nope", map[string]string{"label": "x"}).AssertNotFound()
 
 	f.client.DeleteJSON("/api/accounts/h-alpha").AssertOK().AssertJSON(map[string]bool{"ok": true})
@@ -96,11 +96,11 @@ func TestAccountsCreateErrors(t *testing.T) {
 		status int
 		want   string
 	}{
-		{"invalid email", map[string]string{"email": "bukan-email", "password": "x"}, 422, "Email MEGA tidak valid"},
+		{"invalid email", map[string]string{"email": "bukan-email", "password": "x"}, 422, "Invalid MEGA email"},
 		{"missing password", map[string]string{"email": "alpha@example.com"}, 422, "Password MEGA wajib diisi"},
-		{"wrong password", map[string]string{"email": "alpha@example.com", "password": "salah"}, 422, "Email atau password MEGA salah"},
-		{"factor required", map[string]string{"email": "guarded@example.com", "password": "rahasia"}, 422, "Kode verifikasi dua langkah diperlukan"},
-		{"wrong factor", map[string]string{"email": "guarded@example.com", "password": "rahasia", "secondFactorCode": "000000"}, 422, "Email atau password MEGA salah"},
+		{"wrong password", map[string]string{"email": "alpha@example.com", "password": "salah"}, 422, "Incorrect MEGA email or password"},
+		{"factor required", map[string]string{"email": "guarded@example.com", "password": "rahasia"}, 422, "Two-step verification code required"},
+		{"wrong factor", map[string]string{"email": "guarded@example.com", "password": "rahasia", "secondFactorCode": "000000"}, 422, "Incorrect MEGA email or password"},
 	}
 
 	for _, c := range cases {
@@ -114,7 +114,7 @@ func TestAccountsCreateErrors(t *testing.T) {
 	}).AssertOK().AssertJSON(map[string]string{"id": "h-guarded"})
 
 	f.client.PostJSON("/api/accounts", map[string]string{"email": "guarded@example.com", "password": "rahasia", "secondFactorCode": "123456"}).
-		AssertConflict().AssertJSON(map[string]string{"message": "Akun MEGA ini sudah ditambahkan"})
+		AssertConflict().AssertJSON(map[string]string{"message": "This MEGA account has already been added"})
 
 	f.client.AssertDatabaseCount("mega_accounts", 1)
 }
@@ -131,12 +131,12 @@ func TestAccountsExpiredSessionAndRelogin(t *testing.T) {
 	f.client.GetJSON("/api/accounts").AssertOK().
 		AssertJSONCount("accounts", 2).
 		AssertJSONPath("accounts.0.status", "error").
-		AssertJSONPath("accounts.0.message", "Sesi MEGA kedaluwarsa, login ulang akun ini").
+		AssertJSONPath("accounts.0.message", "MEGA session expired, sign in to this account again").
 		AssertJSONMissingPath("accounts.0.spaceUsed").
 		AssertJSONPath("accounts.1.status", "ready")
 
 	f.client.PostJSON("/api/accounts/h-alpha/relogin", map[string]string{"password": "salah"}).AssertUnprocessable().
-		AssertJSON(map[string]string{"message": "Email atau password MEGA salah"})
+		AssertJSON(map[string]string{"message": "Incorrect MEGA email or password"})
 	f.client.PostJSON("/api/accounts/h-alpha/relogin", map[string]string{}).AssertUnprocessable().
 		AssertJSON(map[string]string{"message": "Password MEGA wajib diisi"})
 	f.client.PostJSON("/api/accounts/nope/relogin", map[string]string{"password": "rahasia"}).AssertNotFound()

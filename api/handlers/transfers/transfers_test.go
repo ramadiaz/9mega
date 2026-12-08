@@ -225,5 +225,5 @@ func TestFinishedJobIsPersisted(t *testing.T) {
 }
 
 func (a *account) Export(context.Context, string) (mega.FileLink, error) {
-	return mega.FileLink{}, errors.New("export tidak didukung fake")
+	return mega.FileLink{}, errors.New("export not supported by fake")
 }

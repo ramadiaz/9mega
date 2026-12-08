@@ -88,7 +88,7 @@ func TestLoginRejectsAWrongCodeAndAWrongPassword(t *testing.T) {
 
 	guest.PostJSON("/api/auth/login", map[string]string{"password": strongPassword, "code": "000000"}).
 		AssertUnauthorized().
-		AssertJSON(map[string]string{"message": "Password atau kode verifikasi salah"})
+		AssertJSON(map[string]string{"message": "Incorrect password or verification code"})
 
 	guest.PostJSON("/api/auth/login", map[string]string{"password": "salah-salah-salah", "code": code(t, guest, secret, 0)}).
 		AssertUnauthorized()
@@ -125,8 +125,8 @@ func TestLoginIsRateLimitedPerIP(t *testing.T) {
 		AssertTooManyRequests().
 		AssertHeaderPresent("Retry-After")
 
-	if !strings.HasPrefix(blocked.JSON[map[string]string]()["message"], "Terlalu banyak percobaan") {
-		t.Fatal("the 429 must carry an Indonesian message")
+	if !strings.HasPrefix(blocked.JSON[map[string]string]()["message"], "Too many attempts") {
+		t.Fatal("the 429 must carry an English message")
 	}
 
 	elsewhere := client.NewBrowser().WithIP("198.51.100.4")
@@ -178,7 +178,7 @@ func TestProtectedRoutesNeedASession(t *testing.T) {
 	for _, path := range []string{"/api/settings"} {
 		client.GetJSON(path).
 			AssertUnauthorized().
-			AssertJSON(map[string]string{"message": "Sesi berakhir, silakan masuk lagi"})
+			AssertJSON(map[string]string{"message": "Session expired, please sign in again"})
 	}
 
 	client.PutJSON("/api/settings", map[string]any{}).AssertUnauthorized()
@@ -197,7 +197,7 @@ func TestSameOriginGuardRejectsCrossSiteWrites(t *testing.T) {
 
 	client.WithHeader("Sec-Fetch-Site", "cross-site").PutJSON("/api/settings", body).
 		AssertForbidden().
-		AssertJSON(map[string]string{"message": "Permintaan ditolak karena berasal dari situs lain"})
+		AssertJSON(map[string]string{"message": "Request rejected because it came from another site"})
 
 	client.WithHeader("Sec-Fetch-Site", "cross-site").PostJSON("/api/auth/logout", nil).AssertForbidden()
 	client.WithHeader("Sec-Fetch-Site", "same-site").PostJSON("/api/auth/logout", nil).AssertForbidden()

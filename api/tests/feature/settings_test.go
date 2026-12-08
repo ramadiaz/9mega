@@ -50,9 +50,9 @@ func TestSettingsValidation(t *testing.T) {
 		body map[string]any
 		want string
 	}{
-		{"unknown strategy", map[string]any{"routingStrategy": "acak", "reserveBytes": 0}, "Strategi routing tidak dikenal"},
-		{"missing strategy", map[string]any{"reserveBytes": 0}, "Strategi routing tidak dikenal"},
-		{"negative reserve", map[string]any{"routingStrategy": "most-free", "reserveBytes": -1}, "Ruang cadangan tidak boleh negatif"},
+		{"unknown strategy", map[string]any{"routingStrategy": "acak", "reserveBytes": 0}, "Unknown routing strategy"},
+		{"missing strategy", map[string]any{"reserveBytes": 0}, "Unknown routing strategy"},
+		{"negative reserve", map[string]any{"routingStrategy": "most-free", "reserveBytes": -1}, "Reserved space cannot be negative"},
 	}
 
 	for _, c := range cases {

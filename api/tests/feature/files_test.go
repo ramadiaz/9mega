@@ -95,7 +95,7 @@ func TestFilesBrowseRootMergedAndNatural(t *testing.T) {
 
 	expectNames(t, "root", result.Items, "Apel", "ignored", "zeta", "apple.md", "Banana.png", "file2.txt", "file10.txt")
 
-	if len(result.Path) != 1 || result.Path[0].AccountID != nil || result.Path[0].FolderID != nil || result.Path[0].Name != "Semua akun" {
+	if len(result.Path) != 1 || result.Path[0].AccountID != nil || result.Path[0].FolderID != nil || result.Path[0].Name != "All accounts" {
 		t.Fatalf("path = %+v", result.Path)
 	}
 
@@ -139,7 +139,7 @@ func TestFilesBrowseNestedBreadcrumb(t *testing.T) {
 		t.Fatalf("path = %+v", nested.Path)
 	}
 
-	wantNames := []string{"Semua akun", "Alpha", "Proyek", "2026", "Final"}
+	wantNames := []string{"All accounts", "Alpha", "Proyek", "2026", "Final"}
 	for index, crumb := range nested.Path {
 		if crumb.Name != wantNames[index] {
 			t.Fatalf("crumb %d = %+v", index, crumb)
@@ -303,12 +303,12 @@ func TestFilesValidation(t *testing.T) {
 	file := alpha.AddFile("", "a.txt", nil, 1)
 
 	f.client.PostJSON("/api/files/folder", map[string]any{"accountId": "h-alpha", "parentId": nil, "name": "   "}).AssertUnprocessable().
-		AssertJSON(map[string]string{"message": "Nama tidak boleh kosong"})
+		AssertJSON(map[string]string{"message": "Name cannot be empty"})
 	f.client.PostJSON("/api/files/folder", map[string]any{"accountId": "h-alpha", "parentId": nil, "name": "a/b"}).AssertUnprocessable().
-		AssertJSON(map[string]string{"message": "Nama tidak boleh mengandung tanda /"})
+		AssertJSON(map[string]string{"message": "Name cannot contain /"})
 	f.client.PostJSON("/api/files/folder", map[string]any{"accountId": "", "parentId": nil, "name": "ok"}).AssertUnprocessable()
 	f.client.PatchJSON("/api/files/h-alpha/"+file, map[string]any{"name": ""}).AssertUnprocessable().
-		AssertJSON(map[string]string{"message": "Nama tidak boleh kosong"})
+		AssertJSON(map[string]string{"message": "Name cannot be empty"})
 	f.client.PatchJSON("/api/files/h-alpha/"+file, map[string]any{"name": "x/y"}).AssertUnprocessable()
 	f.client.PatchJSON("/api/files/h-alpha/"+file, map[string]any{}).AssertUnprocessable()
 	f.client.PatchBody("/api/files/h-alpha/"+file, "application/json", []byte("{bukan json")).AssertBadRequest()
@@ -422,10 +422,10 @@ func TestFilesExpiredAccountMarkedAndSkipped(t *testing.T) {
 
 	f.client.GetJSON("/api/accounts").AssertOK().
 		AssertJSONPath("accounts.0.status", "error").
-		AssertJSONPath("accounts.0.message", "Sesi MEGA kedaluwarsa, login ulang akun ini")
+		AssertJSONPath("accounts.0.message", "MEGA session expired, sign in to this account again")
 
 	res := f.client.GetJSON("/api/files?account=h-alpha").AssertStatus(409)
-	res.AssertJSON(map[string]string{"message": "Sesi MEGA kedaluwarsa, login ulang akun ini"})
+	res.AssertJSON(map[string]string{"message": "MEGA session expired, sign in to this account again"})
 
 	f.client.PostJSON("/api/files/folder", map[string]any{"accountId": "h-alpha", "parentId": nil, "name": "X"}).AssertStatus(409)
 }

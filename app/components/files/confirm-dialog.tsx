@@ -34,7 +34,7 @@ export function ConfirmDialog({
         <div className="text-xs leading-5 text-secondary-foreground">{message}</div>
         <div className="flex justify-end gap-2 pt-2">
           <Button onClick={onClose} disabled={busy}>
-            Batal
+            Cancel
           </Button>
           <Button type="submit" variant={danger ? "danger" : "primary"} busy={busy} autoFocus>
             {confirmLabel}

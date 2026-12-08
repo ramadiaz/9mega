@@ -46,7 +46,7 @@ function secureUrl(url: string): string {
 }
 
 function abortError(): ApiRequestError {
-  return new ApiRequestError("Unggahan dibatalkan", -1);
+  return new ApiRequestError("Upload cancelled", -1);
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -83,18 +83,18 @@ function postChunk(url: string, body: Bytes, signal: AbortSignal | undefined, on
       cleanup();
       const text = request.responseText.trim();
       if (request.status < 200 || request.status >= 300) {
-        reject(new ChunkRejectedError(`Penyimpanan MEGA menolak potongan berkas (${request.status})`, request.status));
+        reject(new ChunkRejectedError(`MEGA storage rejected the file chunk (${request.status})`, request.status));
         return;
       }
       if (/^-\d+$/.test(text)) {
-        reject(new ChunkRejectedError(`Penyimpanan MEGA menolak potongan berkas (kode ${text})`, 200));
+        reject(new ChunkRejectedError(`MEGA storage rejected the file chunk (code ${text})`, 200));
         return;
       }
       resolve(text);
     };
     request.onerror = () => {
       cleanup();
-      reject(new ChunkNetworkError("Koneksi ke penyimpanan MEGA gagal"));
+      reject(new ChunkNetworkError("Connection to MEGA storage failed"));
     };
     request.ontimeout = request.onerror;
     request.onabort = () => {
@@ -131,7 +131,7 @@ function shouldFallbackInit(error: unknown): boolean {
 
 export async function uploadDirect(file: File, target: DirectTarget, options: DirectUploadOptions): Promise<FileItem> {
   const { signal, onProgress } = options;
-  if (typeof crypto === "undefined" || !crypto.subtle) throw new DirectUnavailableError("Peramban ini tidak mendukung enkripsi langsung");
+  if (typeof crypto === "undefined" || !crypto.subtle) throw new DirectUnavailableError("This browser does not support direct encryption");
   if (signal?.aborted) throw abortError();
 
   let session: InitResponse;
@@ -139,11 +139,11 @@ export async function uploadDirect(file: File, target: DirectTarget, options: Di
     session = await requestJson<InitResponse>(
       "/api/upload/direct/init",
       { method: "POST", body: JSON.stringify({ account: target.account, folder: target.folder ?? "root", name: file.name, size: file.size }), signal },
-      "Gagal memulai unggahan",
+      "Failed to start upload",
     );
   } catch (error) {
     if (signal?.aborted) throw abortError();
-    if (shouldFallbackInit(error)) throw new DirectUnavailableError("Server belum mendukung unggah langsung");
+    if (shouldFallbackInit(error)) throw new DirectUnavailableError("The server does not support direct upload yet");
     throw error;
   }
 
@@ -205,7 +205,7 @@ export async function uploadDirect(file: File, target: DirectTarget, options: Di
         if (index === spans.length - 1) completion = text;
       }
     }
-    if (!completion) throw new ApiRequestError("MEGA tidak mengembalikan token penyelesaian unggahan", 502);
+    if (!completion) throw new ApiRequestError("MEGA did not return an upload completion token", 502);
 
     if (reportTimer) clearTimeout(reportTimer);
     reportTimer = null;
@@ -216,7 +216,7 @@ export async function uploadDirect(file: File, target: DirectTarget, options: Di
         body: JSON.stringify({ completion, key: b64urlEncode(aesKey), nonce: b64urlEncode(nonce), mac: b64urlEncode(mac.finish()) }),
         signal,
       },
-      "Gagal menyelesaikan unggahan",
+      "Failed to complete upload",
     );
     onProgress(file.size);
     return data.item;
@@ -225,9 +225,9 @@ export async function uploadDirect(file: File, target: DirectTarget, options: Di
     cancelSession(session.sessionId);
     if (signal?.aborted) throw abortError();
     if (error instanceof ChunkNetworkError && done === 0) {
-      throw new DirectUnavailableError("Peramban tidak dapat menjangkau penyimpanan MEGA secara langsung");
+      throw new DirectUnavailableError("The browser cannot reach MEGA storage directly");
     }
-    if (error instanceof ChunkNetworkError) throw new ApiRequestError("Koneksi ke penyimpanan MEGA terputus. Coba lagi.", 0);
+    if (error instanceof ChunkNetworkError) throw new ApiRequestError("Connection to MEGA storage was lost. Try again.", 0);
     if (error instanceof ChunkRejectedError) throw new ApiRequestError(error.message, error.status);
     throw error;
   }

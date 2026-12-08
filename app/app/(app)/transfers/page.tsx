@@ -9,18 +9,18 @@ import { formatBytes, formatDate } from "@/lib/format";
 import type { Job, JobStatus, TransferOperation } from "@/lib/types";
 
 const operationLabel: Record<TransferOperation, string> = {
-  upload: "Unggah",
-  download: "Unduh",
-  copy: "Salin",
-  move: "Pindah",
+  upload: "Upload",
+  download: "Download",
+  copy: "Copy",
+  move: "Move",
 };
 
 const statusLabel: Record<JobStatus, string> = {
-  queued: "Mengantre",
-  running: "Berjalan",
-  done: "Selesai",
-  error: "Gagal",
-  cancelled: "Dibatalkan",
+  queued: "Queued",
+  running: "Running",
+  done: "Done",
+  error: "Failed",
+  cancelled: "Cancelled",
 };
 
 const statusTone: Record<JobStatus, "ok" | "warn" | "error" | "neutral" | "brand"> = {
@@ -35,7 +35,7 @@ function formatSpeed(job: Job, now: number): string | null {
   if (job.status !== "running" || job.bytesDone <= 0) return null;
   const seconds = now - job.startedAt;
   if (seconds < 1) return null;
-  return `${formatBytes(job.bytesDone / seconds)}/dtk`;
+  return `${formatBytes(job.bytesDone / seconds)}/s`;
 }
 
 export default function TransfersPage() {
@@ -58,10 +58,10 @@ export default function TransfersPage() {
   const cancel = async (job: Job) => {
     setCancelling(job.id);
     try {
-      await requestJson(`/api/jobs/${encodeURIComponent(job.id)}`, { method: "DELETE" }, "Gagal membatalkan transfer");
-      toast("Transfer dibatalkan", "ok");
+      await requestJson(`/api/jobs/${encodeURIComponent(job.id)}`, { method: "DELETE" }, "Failed to cancel transfer");
+      toast("Transfer cancelled", "ok");
     } catch (error) {
-      toast(errorMessage(error, "Gagal membatalkan transfer"), "error");
+      toast(errorMessage(error, "Failed to cancel transfer"), "error");
     } finally {
       setCancelling(null);
     }
@@ -70,10 +70,10 @@ export default function TransfersPage() {
   const clear = async () => {
     setClearing(true);
     try {
-      await requestJson("/api/jobs/clear", { method: "POST" }, "Gagal membersihkan riwayat");
-      toast("Riwayat dibersihkan", "ok");
+      await requestJson("/api/jobs/clear", { method: "POST" }, "Failed to clear history");
+      toast("History cleared", "ok");
     } catch (error) {
-      toast(errorMessage(error, "Gagal membersihkan riwayat"), "error");
+      toast(errorMessage(error, "Failed to clear history"), "error");
     } finally {
       setClearing(false);
     }
@@ -82,7 +82,7 @@ export default function TransfersPage() {
   const renderJob = (job: Job) => {
     const running = job.status === "queued" || job.status === "running";
     const speed = formatSpeed(job, now);
-    const route = job.sourceAccountLabel || job.targetAccountLabel ? `${job.sourceAccountLabel ?? "Perangkat"} → ${job.targetAccountLabel ?? "-"}` : null;
+    const route = job.sourceAccountLabel || job.targetAccountLabel ? `${job.sourceAccountLabel ?? "Device"} → ${job.targetAccountLabel ?? "-"}` : null;
     return (
       <li key={job.id} className="grid gap-2 border-b border-border px-4 py-3 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div className="min-w-0">
@@ -97,7 +97,7 @@ export default function TransfersPage() {
             {route && <span>{route}</span>}
             {job.itemsTotal > 0 && (
               <span>
-                {job.itemsDone}/{job.itemsTotal} item
+                {job.itemsDone}/{job.itemsTotal} items
               </span>
             )}
             {job.bytesTotal > 0 && (
@@ -118,7 +118,7 @@ export default function TransfersPage() {
         {running && (
           <Button small variant="danger" busy={cancelling === job.id} onClick={() => void cancel(job)}>
             <IconPlayerStop size={12} />
-            Batalkan
+            Cancel
           </Button>
         )}
       </li>
@@ -136,20 +136,20 @@ export default function TransfersPage() {
   return (
     <div>
       <PageHeader
-        subtitle={hasActive ? `${active.length} transfer aktif` : undefined}
+        subtitle={hasActive ? `${active.length} active transfers` : undefined}
         actions={
           <Button onClick={() => void clear()} busy={clearing} disabled={finished.length + failed.length === 0}>
-            Bersihkan
+            Clear
           </Button>
         }
       />
       {jobs.length === 0 ? (
-        <EmptyState>Belum ada transfer. Unggah, salin, atau pindahkan berkas lintas akun untuk melihat prosesnya di sini.</EmptyState>
+        <EmptyState>No transfers yet. Upload, copy, or move files across accounts to see their progress here.</EmptyState>
       ) : (
         <>
-          {section("Aktif", <IconArrowsTransferDown size={14} />, active)}
-          {section("Gagal", <IconAlertTriangle size={14} />, failed)}
-          {section("Selesai", <IconCheck size={14} />, finished)}
+          {section("Active", <IconArrowsTransferDown size={14} />, active)}
+          {section("Failed", <IconAlertTriangle size={14} />, failed)}
+          {section("Done", <IconCheck size={14} />, finished)}
         </>
       )}
     </div>

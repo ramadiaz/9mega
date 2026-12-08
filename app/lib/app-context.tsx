@@ -33,7 +33,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function useApp(): AppContextValue {
   const value = useContext(AppContext);
-  if (!value) throw new Error("useApp harus dipakai di dalam AppProvider");
+  if (!value) throw new Error("useApp must be used inside AppProvider");
   return value;
 }
 
@@ -53,7 +53,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    requestJson<AuthStatus>("/api/auth/status", undefined, "Gagal memeriksa status")
+    requestJson<AuthStatus>("/api/auth/status", undefined, "Failed to check status")
       .then((status) => {
         if (cancelled) return;
         if (status.authenticated) {
@@ -102,7 +102,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refreshAccounts = useCallback(async () => {
     try {
-      const data = await requestJson<{ accounts: AccountSummary[] }>("/api/accounts", undefined, "Gagal memuat akun");
+      const data = await requestJson<{ accounts: AccountSummary[] }>("/api/accounts", undefined, "Failed to load accounts");
       setAccounts(data.accounts);
       setAccountsLoaded(true);
     } catch (error) {
@@ -114,7 +114,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const loadJobs = useCallback(async () => {
     try {
-      const data = await requestJson<{ jobs: Job[] }>("/api/jobs", undefined, "Gagal memuat transfer");
+      const data = await requestJson<{ jobs: Job[] }>("/api/jobs", undefined, "Failed to load transfers");
       setJobs(data.jobs);
     } catch (error) {
       handleUnauthorized(error);
@@ -220,8 +220,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           <Spinner size={24} />
         ) : (
           <div className="space-y-3 text-center">
-            <p className="text-sm text-secondary-foreground">Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.</p>
-            <Button onClick={retryGate}>Coba lagi</Button>
+            <p className="text-sm text-secondary-foreground">Cannot reach the server. Check your connection and try again.</p>
+            <Button onClick={retryGate}>Try again</Button>
           </div>
         )}
       </div>

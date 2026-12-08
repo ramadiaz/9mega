@@ -10,9 +10,9 @@ import { formatBytes } from "@/lib/format";
 import type { RoutingStrategy, Settings } from "@/lib/types";
 
 const strategies: { id: RoutingStrategy; label: string; hint: string }[] = [
-  { id: "most-free", label: "Ruang bebas terbanyak", hint: "Unggahan masuk ke akun dengan sisa ruang paling besar." },
-  { id: "fill-first", label: "Isi satu per satu", hint: "Memenuhi akun pertama dulu sebelum pindah ke akun berikutnya." },
-  { id: "round-robin", label: "Bergiliran", hint: "Unggahan dibagi bergantian ke setiap akun." },
+  { id: "most-free", label: "Most free space", hint: "Uploads go to the account with the most free space." },
+  { id: "fill-first", label: "Fill one at a time", hint: "Fills the first account before moving to the next one." },
+  { id: "round-robin", label: "Round robin", hint: "Uploads are distributed to each account in turn." },
 ];
 
 const megabyte = 1024 * 1024;
@@ -32,14 +32,14 @@ export default function SettingsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    requestJson<Settings>("/api/settings", undefined, "Gagal memuat pengaturan")
+    requestJson<Settings>("/api/settings", undefined, "Failed to load settings")
       .then((data) => {
         if (cancelled) return;
         setSettings(data);
         setReserveMb(String(Math.round(data.reserveBytes / megabyte)));
       })
       .catch((failure) => {
-        if (!cancelled) setLoadError(errorMessage(failure, "Gagal memuat pengaturan"));
+        if (!cancelled) setLoadError(errorMessage(failure, "Failed to load settings"));
       });
     return () => {
       cancelled = true;
@@ -51,12 +51,12 @@ export default function SettingsPage() {
     const reserveBytes = Math.max(0, Math.round(Number(reserveMb) || 0)) * megabyte;
     setSaving(true);
     try {
-      const saved = await requestJson<Settings>("/api/settings", { method: "PUT", body: JSON.stringify({ ...settings, reserveBytes }) }, "Gagal menyimpan pengaturan");
+      const saved = await requestJson<Settings>("/api/settings", { method: "PUT", body: JSON.stringify({ ...settings, reserveBytes }) }, "Failed to save settings");
       setSettings(saved);
       setReserveMb(String(Math.round(saved.reserveBytes / megabyte)));
-      toast("Pengaturan disimpan", "ok");
+      toast("Settings saved", "ok");
     } catch (failure) {
-      toast(errorMessage(failure, "Gagal menyimpan pengaturan"), "error");
+      toast(errorMessage(failure, "Failed to save settings"), "error");
     } finally {
       setSaving(false);
     }
@@ -73,22 +73,22 @@ export default function SettingsPage() {
   const changePassword = async () => {
     setPasswordError("");
     if (next.length < 12) {
-      setPasswordError("Password baru minimal 12 karakter.");
+      setPasswordError("New password must be at least 12 characters.");
       return;
     }
     if (next !== confirm) {
-      setPasswordError("Konfirmasi password tidak cocok.");
+      setPasswordError("Passwords do not match.");
       return;
     }
     setChanging(true);
     try {
-      await requestJson("/api/auth/password", { method: "POST", body: JSON.stringify({ current, next }) }, "Gagal mengganti password");
+      await requestJson("/api/auth/password", { method: "POST", body: JSON.stringify({ current, next }) }, "Failed to change password");
       setCurrent("");
       setNext("");
       setConfirm("");
-      toast("Password admin diganti. Sesi di perangkat lain dicabut.", "ok");
+      toast("Admin password changed. Sessions on other devices were revoked.", "ok");
     } catch (failure) {
-      setPasswordError(errorMessage(failure, "Gagal mengganti password"));
+      setPasswordError(errorMessage(failure, "Failed to change password"));
     } finally {
       setChanging(false);
     }
@@ -96,7 +96,7 @@ export default function SettingsPage() {
 
   const logout = async () => {
     try {
-      await requestJson("/api/auth/logout", { method: "POST" }, "Gagal keluar");
+      await requestJson("/api/auth/logout", { method: "POST" }, "Failed to sign out");
     } finally {
       router.replace("/login");
     }
@@ -104,13 +104,13 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <Banner art="book" title="Pengaturan" description="Atur cara unggahan dibagi ke akun, keamanan admin, dan info aplikasi." />
+      <Banner art="book" title="Settings" description="Configure how uploads are distributed across accounts, admin security, and app info." />
 
       <Card
-        title="Routing unggahan"
+        title="Upload routing"
         actions={
           <Button variant="primary" busy={saving} disabled={!settings} onClick={() => void save()}>
-            Simpan
+            Save
           </Button>
         }
       >
@@ -123,7 +123,7 @@ export default function SettingsPage() {
         {settings && (
           <div className="divide-y divide-border/60">
             <ListRow
-              title="Strategi"
+              title="Strategy"
               description={strategies.find((item) => item.id === settings.routingStrategy)?.hint}
               action={
                 <select className={inputClass} value={settings.routingStrategy} onChange={(event) => setSettings({ ...settings, routingStrategy: event.target.value as RoutingStrategy })}>
@@ -136,17 +136,17 @@ export default function SettingsPage() {
               }
             />
             <ListRow
-              title="Ruang cadangan per akun (MB)"
-              description={`Akun dilewati bila sisa ruangnya kurang dari ukuran berkas ditambah cadangan ini (${formatBytes(Math.max(0, Number(reserveMb) || 0) * megabyte)}).`}
+              title="Reserved space per account (MB)"
+              description={`An account is skipped if its free space is less than the file size plus this reserve (${formatBytes(Math.max(0, Number(reserveMb) || 0) * megabyte)}).`}
               action={<input className={inputClass} type="number" min={0} value={reserveMb} onChange={(event) => setReserveMb(event.target.value)} />}
             />
             <ListRow
               wide
-              title="Akun yang dikecualikan"
-              description="Akun yang dicentang tidak dipilih saat unggahan otomatis."
+              title="Excluded accounts"
+              description="Checked accounts are not selected during automatic uploads."
               below={
                 <div className="mt-2 space-y-1">
-                  {accounts.length === 0 && <div className="text-xs text-muted-foreground">Belum ada akun.</div>}
+                  {accounts.length === 0 && <div className="text-xs text-muted-foreground">No accounts yet.</div>}
                   {accounts.map((account) => (
                     <label key={account.id} className="flex cursor-pointer items-center justify-between gap-4 py-1.5">
                       <span className="min-w-0 truncate text-[0.8125rem] text-foreground">
@@ -162,7 +162,7 @@ export default function SettingsPage() {
         )}
       </Card>
 
-      <Card title="Ganti password admin">
+      <Card title="Change admin password">
         <form
           className="max-w-md space-y-3"
           onSubmit={(event) => {
@@ -170,30 +170,30 @@ export default function SettingsPage() {
             void changePassword();
           }}
         >
-          <Field label="Password saat ini">
+          <Field label="Current password">
             <input className={inputClass} type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />
           </Field>
-          <Field label="Password baru" hint="Minimal 12 karakter.">
+          <Field label="New password" hint="At least 12 characters.">
             <input className={inputClass} type="password" autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} />
           </Field>
-          <Field label="Ulangi password baru">
+          <Field label="Confirm new password">
             <input className={inputClass} type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} />
           </Field>
           {passwordError && <Notice tone="error">{passwordError}</Notice>}
           <Button type="submit" variant="primary" busy={changing} disabled={!current || !next || !confirm}>
-            Ganti password
+            Change password
           </Button>
         </form>
       </Card>
 
-      <Card title="Sesi">
-        <ConfirmButton label={<><IconLogout size={13} /> Keluar</>} title="Keluar dari 9mega" message="Anda perlu memasukkan password dan kode 2FA lagi untuk masuk." confirmLabel="Keluar" variant="default" onConfirm={logout} />
+      <Card title="Session">
+        <ConfirmButton label={<><IconLogout size={13} /> Sign out</>} title="Sign out of 9mega" message="You will need to enter your password and 2FA code again to sign in." confirmLabel="Sign out" variant="default" onConfirm={logout} />
       </Card>
 
-      <Card title="Tentang">
+      <Card title="About">
         <div className="divide-y divide-border/60">
-          <ListRow wide title="9mega" description="Router multi akun MEGA. Antarmuka Next.js, server Laravel Go." />
-          <ListRow wide title="Versi" description={<span className="font-mono">0.1.0</span>} />
+          <ListRow wide title="9mega" description="Multi-account MEGA router. Next.js interface, Laravel Go server." />
+          <ListRow wide title="Version" description={<span className="font-mono">0.1.0</span>} />
         </div>
       </Card>
     </div>

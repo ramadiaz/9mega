@@ -20,7 +20,7 @@ export function RenameDialog({ item, onClose, onDone }: { item: FileItem; onClos
   const [busy, setBusy] = useState(false);
   const trimmed = name.trim();
   return (
-    <Modal title="Ubah nama" onClose={onClose}>
+    <Modal title="Rename" onClose={onClose}>
       <form
         className="space-y-3"
         onSubmit={async (event) => {
@@ -29,17 +29,17 @@ export function RenameDialog({ item, onClose, onDone }: { item: FileItem; onClos
           setBusy(true);
           try {
             await patchNode(item, { name: trimmed });
-            toast("Nama berhasil diubah", "ok");
+            toast("Renamed successfully", "ok");
             onDone();
             onClose();
           } catch (error) {
-            toast(errorMessage(error, "Gagal mengubah nama"), "error");
+            toast(errorMessage(error, "Failed to rename"), "error");
           } finally {
             setBusy(false);
           }
         }}
       >
-        <Field label="Nama baru">
+        <Field label="New name">
           <input
             className={inputClass}
             value={name}
@@ -52,9 +52,9 @@ export function RenameDialog({ item, onClose, onDone }: { item: FileItem; onClos
           />
         </Field>
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Batal</Button>
+          <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" busy={busy} disabled={!trimmed || trimmed === item.name}>
-            Simpan
+            Save
           </Button>
         </div>
       </form>
@@ -81,7 +81,7 @@ export function NewFolderDialog({
   const [busy, setBusy] = useState(false);
   const trimmed = name.trim();
   return (
-    <Modal title="Folder baru" onClose={onClose}>
+    <Modal title="New folder" onClose={onClose}>
       <form
         className="space-y-3"
         onSubmit={async (event) => {
@@ -90,21 +90,21 @@ export function NewFolderDialog({
           setBusy(true);
           try {
             await createFolder(accountId, fixedAccountId ? parentId : null, trimmed);
-            toast("Folder dibuat", "ok");
+            toast("Folder created", "ok");
             onDone();
             onClose();
           } catch (error) {
-            toast(errorMessage(error, "Gagal membuat folder"), "error");
+            toast(errorMessage(error, "Failed to create folder"), "error");
           } finally {
             setBusy(false);
           }
         }}
       >
-        <Field label="Nama folder">
+        <Field label="Folder name">
           <input className={inputClass} value={name} autoFocus onChange={(event) => setName(event.target.value)} />
         </Field>
         {!fixedAccountId && (
-          <Field label="Akun tujuan" hint="Folder dibuat di root akun yang dipilih.">
+          <Field label="Destination account" hint="The folder is created in the root of the selected account.">
             <select className={inputClass} value={accountId} onChange={(event) => setAccountId(event.target.value)}>
               {accountOptions.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -115,9 +115,9 @@ export function NewFolderDialog({
           </Field>
         )}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Batal</Button>
+          <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" busy={busy} disabled={!trimmed || !accountId}>
-            Buat
+            Create
           </Button>
         </div>
       </form>
@@ -139,17 +139,17 @@ export function TransferDialog({
   const { accounts, toast } = useApp();
   const [target, setTarget] = useState<FolderTarget | null>(null);
   const [busy, setBusy] = useState(false);
-  const verb = operation === "move" ? "Pindahkan" : "Salin";
+  const verb = operation === "move" ? "Move" : "Copy";
   const blocked = items.filter((item) => item.directory).map(nodeKey);
   const crossAccount = target !== null && items.some((item) => item.accountId !== target.accountId);
-  const title = items.length === 1 ? `${verb} "${items[0].name}"` : `${verb} ${items.length} item`;
+  const title = items.length === 1 ? `${verb} "${items[0].name}"` : `${verb} ${items.length} items`;
   return (
     <Modal title={title} onClose={onClose}>
       <div className="space-y-3">
         <FolderPicker accounts={accounts} value={target} onChange={setTarget} blocked={blocked} />
-        {crossAccount && <Notice tone="info">Berkas lintas akun diproses sebagai transfer di latar belakang dan bisa dipantau di halaman Transfer.</Notice>}
+        {crossAccount && <Notice tone="info">Cross-account files are processed as a background transfer and can be tracked on the Transfers page.</Notice>}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Batal</Button>
+          <Button onClick={onClose}>Cancel</Button>
           <Button
             variant="primary"
             busy={busy}
@@ -159,18 +159,18 @@ export function TransferDialog({
               setBusy(true);
               try {
                 const result = await transferNodes(operation, items, target);
-                if (result.jobId && !result.done) toast("Transfer berjalan di latar belakang. Lihat halaman Transfer.", "info");
-                else toast(operation === "move" ? "Berhasil dipindahkan" : "Berhasil disalin", "ok");
+                if (result.jobId && !result.done) toast("Transfer is running in the background. See the Transfers page.", "info");
+                else toast(operation === "move" ? "Moved successfully" : "Copied successfully", "ok");
                 onDone();
                 onClose();
               } catch (error) {
-                toast(errorMessage(error, operation === "move" ? "Gagal memindahkan" : "Gagal menyalin"), "error");
+                toast(errorMessage(error, operation === "move" ? "Failed to move" : "Failed to copy"), "error");
               } finally {
                 setBusy(false);
               }
             }}
           >
-            {verb} ke sini
+            {verb} here
           </Button>
         </div>
       </div>
@@ -192,7 +192,7 @@ export function ShareDialog({ item, onClose, onDone }: { item: FileItem; onClose
       .then((data) => {
         if (!cancelled) setUrl(data.url);
       })
-      .catch((error: unknown) => toast(errorMessage(error, "Gagal memuat tautan"), "error"))
+      .catch((error: unknown) => toast(errorMessage(error, "Failed to load link"), "error"))
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -207,25 +207,25 @@ export function ShareDialog({ item, onClose, onDone }: { item: FileItem; onClose
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast("Tidak dapat menyalin otomatis. Salin tautan secara manual.", "error");
+      toast("Could not copy automatically. Copy the link manually.", "error");
     }
   };
 
   return (
-    <Modal title={`Bagikan "${item.name}"`} onClose={onClose}>
+    <Modal title={`Share "${item.name}"`} onClose={onClose}>
       <div className="space-y-3">
         {loading ? (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Spinner size={14} /> Memuat tautan...
+            <Spinner size={14} /> Loading link...
           </div>
         ) : url ? (
           <>
-            <Field label="Tautan publik" hint="Siapa pun yang memiliki tautan ini dapat mengunduh.">
+            <Field label="Public link" hint="Anyone with this link can download.">
               <div className="flex gap-2">
                 <input className={inputClass} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
                 <Button onClick={() => void copy(url)}>
                   {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                  {copied ? "Tersalin" : "Salin"}
+                  {copied ? "Copied" : "Copy"}
                 </Button>
               </div>
             </Field>
@@ -237,26 +237,26 @@ export function ShareDialog({ item, onClose, onDone }: { item: FileItem; onClose
                   setBusy(true);
                   try {
                     await unshareNode(item);
-                    toast("Tautan dicabut", "ok");
+                    toast("Link revoked", "ok");
                     onDone();
                     onClose();
                   } catch (error) {
-                    toast(errorMessage(error, "Gagal mencabut tautan"), "error");
+                    toast(errorMessage(error, "Failed to revoke link"), "error");
                   } finally {
                     setBusy(false);
                   }
                 }}
               >
-                Cabut tautan
+                Revoke link
               </Button>
-              <Button onClick={onClose}>Selesai</Button>
+              <Button onClick={onClose}>Done</Button>
             </div>
           </>
         ) : (
           <>
-            <p className="text-xs text-secondary-foreground">Berkas ini belum dibagikan. Buat tautan publik agar bisa dibuka orang lain.</p>
+            <p className="text-xs text-secondary-foreground">This file is not shared yet. Create a public link so others can open it.</p>
             <div className="flex justify-end gap-2">
-              <Button onClick={onClose}>Batal</Button>
+              <Button onClick={onClose}>Cancel</Button>
               <Button
                 variant="primary"
                 busy={busy}
@@ -267,14 +267,14 @@ export function ShareDialog({ item, onClose, onDone }: { item: FileItem; onClose
                     setUrl(data.url);
                     onDone();
                   } catch (error) {
-                    toast(errorMessage(error, "Gagal membuat tautan"), "error");
+                    toast(errorMessage(error, "Failed to create link"), "error");
                   } finally {
                     setBusy(false);
                   }
                 }}
               >
                 <IconLink size={14} />
-                Buat tautan
+                Create link
               </Button>
             </div>
           </>
@@ -307,7 +307,7 @@ export function PreviewDialog({ item, onClose }: { item: FileItem; onClose: () =
             {formatBytes(item.size)} · {formatDate(item.timestamp)}
           </span>
           <Button small onClick={() => triggerDownload(fileDownloadUrl(item), item.name)}>
-            Unduh
+            Download
           </Button>
         </div>
       </div>

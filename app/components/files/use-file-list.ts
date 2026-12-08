@@ -19,7 +19,7 @@ export function useFileList(url: string | null) {
   useEffect(() => {
     if (!url) return;
     let cancelled = false;
-    requestJson<{ items: FileItem[]; path?: Crumb[] }>(url, undefined, "Gagal memuat berkas")
+    requestJson<{ items: FileItem[]; path?: Crumb[] }>(url, undefined, "Failed to load files")
       .then((data) => {
         if (!cancelled) setState({ url, items: data.items ?? [], path: data.path ?? [], error: null });
       })
@@ -29,7 +29,7 @@ export function useFileList(url: string | null) {
           router.replace("/login");
           return;
         }
-        setState({ url, items: [], path: [], error: errorMessage(error, "Gagal memuat berkas") });
+        setState({ url, items: [], path: [], error: errorMessage(error, "Failed to load files") });
       });
     return () => {
       cancelled = true;

@@ -46,21 +46,21 @@ async function downloadZipProxy(items: Pick<FileItem, "accountId" | "id">[]) {
       body: JSON.stringify({ items: items.map(toRef) }),
     });
   } catch {
-    throw new ApiRequestError("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.", 0);
+    throw new ApiRequestError("Cannot reach the server. Check your connection and try again.", 0);
   }
   if (!response.ok) {
-    let message = "Gagal membuat arsip ZIP";
+    let message = "Failed to create ZIP archive";
     try {
       const data = (await response.json()) as { message?: string };
       if (data.message) message = data.message;
     } catch {
-      message = "Gagal membuat arsip ZIP";
+      message = "Failed to create ZIP archive";
     }
     throw new ApiRequestError(message, response.status);
   }
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
-  triggerDownload(url, "arsip.zip");
+  triggerDownload(url, "archive.zip");
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
@@ -73,7 +73,7 @@ export async function downloadZip(items: Pick<FileItem, "accountId" | "id">[], o
     await downloadZipDirect(items.map(toRef), { onNotice, proxyToBlob: () => downloadZipProxy(items) });
   } catch (error) {
     if (error instanceof ApiRequestError && (error.status === 404 || error.status === 405 || error.status === 501)) {
-      onNotice("Arsip langsung belum tersedia, memakai jalur lewat server.");
+      onNotice("Direct archive is not available yet, using the server route.");
       await downloadZipProxy(items);
       return;
     }
@@ -87,7 +87,7 @@ export function sortItems(items: FileItem[], sort: SortState, keepFoldersFirst: 
   return [...items].sort((a, b) => {
     if (keepFoldersFirst && a.directory !== b.directory) return a.directory ? -1 : 1;
     let result = 0;
-    if (sort.key === "name") result = a.name.localeCompare(b.name, "id", { numeric: true, sensitivity: "base" });
+    if (sort.key === "name") result = a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" });
     else if (sort.key === "size") result = (a.size ?? 0) - (b.size ?? 0);
     else result = (a.timestamp ?? 0) - (b.timestamp ?? 0);
     return result * direction;

@@ -136,12 +136,12 @@ func (d *directHandlers) Init(r *web.Request) *web.Response {
 	}
 
 	if body.Size < 0 {
-		return web.Abortf(http.StatusUnprocessableEntity, "Ukuran berkas tidak valid")
+		return web.Abortf(http.StatusUnprocessableEntity, "Invalid file size")
 	}
 
 	account := strings.TrimSpace(body.Account)
 	if account == "" {
-		return web.Abortf(http.StatusUnprocessableEntity, "Akun tujuan wajib diisi")
+		return web.Abortf(http.StatusUnprocessableEntity, "Destination account is required")
 	}
 
 	accounts := services.From(r).Pool
@@ -211,7 +211,7 @@ func (d *directHandlers) Init(r *web.Request) *web.Response {
 func (d *directHandlers) Progress(r *web.Request) *web.Response {
 	session, ok := d.sessions.get(r.PathValue("sessionId"))
 	if !ok {
-		return web.Abortf(http.StatusNotFound, "Sesi unggahan tidak ditemukan")
+		return web.Abortf(http.StatusNotFound, "Upload session not found")
 	}
 
 	body, bad := support.Body[progressBody](r)
@@ -227,14 +227,14 @@ func (d *directHandlers) Progress(r *web.Request) *web.Response {
 func (d *directHandlers) Complete(r *web.Request) *web.Response {
 	session, ok := d.sessions.take(r.PathValue("sessionId"))
 	if !ok {
-		return web.Abortf(http.StatusNotFound, "Sesi unggahan tidak ditemukan")
+		return web.Abortf(http.StatusNotFound, "Upload session not found")
 	}
 
 	defer session.release()
 
 	body, bad := support.Body[completeBody](r)
 	if bad != nil {
-		session.job.Finish(&transfer.Failure{Message: "Isi permintaan tidak valid"})
+		session.job.Finish(&transfer.Failure{Message: "Invalid request body"})
 
 		return bad
 	}
@@ -281,21 +281,21 @@ func decodeFinished(body completeBody) (mega.FinishedUpload, error) {
 	finished := mega.FinishedUpload{Completion: strings.TrimSpace(body.Completion)}
 
 	if finished.Completion == "" {
-		return finished, errors.New("Token penyelesaian unggahan kosong")
+		return finished, errors.New("Upload completion token is empty")
 	}
 
 	var err error
 
 	if finished.Key, err = decodeSized(body.Key, directKeyBytes); err != nil {
-		return finished, errors.New("Kunci berkas tidak valid")
+		return finished, errors.New("Invalid file key")
 	}
 
 	if finished.Nonce, err = decodeSized(body.Nonce, directNonceBytes); err != nil {
-		return finished, errors.New("Nonce berkas tidak valid")
+		return finished, errors.New("Invalid file nonce")
 	}
 
 	if finished.MAC, err = decodeSized(body.MAC, directMACBytes); err != nil {
-		return finished, errors.New("MAC berkas tidak valid")
+		return finished, errors.New("Invalid file MAC")
 	}
 
 	return finished, nil
@@ -308,7 +308,7 @@ func decodeSized(raw string, size int) ([]byte, error) {
 	}
 
 	if len(decoded) != size {
-		return nil, errors.New("panjang tidak sesuai")
+		return nil, errors.New("length mismatch")
 	}
 
 	return decoded, nil

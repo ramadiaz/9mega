@@ -84,12 +84,12 @@ async function loadInfo(accountId, nodeId, force) {
   const response = await fetch(apiBase + "/api/files/" + encodeURIComponent(accountId) + "/" + encodeURIComponent(nodeId) + "/direct", { credentials: "include" });
   if (!response.ok) {
     cache.delete(id);
-    let message = "Gagal menyiapkan unduhan";
+    let message = "Failed to prepare download";
     try {
       const data = await response.json();
       if (data && data.message) message = data.message;
     } catch {
-      message = "Gagal menyiapkan unduhan";
+      message = "Failed to prepare download";
     }
     const failure = new Error(message);
     failure.status = response.status;
@@ -135,7 +135,7 @@ async function fetchRange(accountId, nodeId, start, end) {
     }
     return { upstream, info };
   }
-  throw new Error("Gagal mengambil berkas dari MEGA");
+  throw new Error("Failed to fetch file from MEGA");
 }
 
 function textResponse(message, status) {
@@ -145,14 +145,14 @@ function textResponse(message, status) {
 async function serve(request) {
   const url = new URL(request.url);
   const parts = url.pathname.slice(prefix.length).split("/").filter(Boolean).map(decodeURIComponent);
-  if (parts.length !== 2) return textResponse("Alamat berkas tidak valid", 400);
+  if (parts.length !== 2) return textResponse("Invalid file address", 400);
   const accountId = parts[0];
   const nodeId = parts[1];
   let info;
   try {
     info = await loadInfo(accountId, nodeId, false);
   } catch (error) {
-    return textResponse(error.message || "Gagal menyiapkan unduhan", error.status && error.status >= 400 ? error.status : 502);
+    return textResponse(error.message || "Failed to prepare download", error.status && error.status >= 400 ? error.status : 502);
   }
   const attachment = url.searchParams.get("dl") === "1" || info.inlineSafe === false;
   const baseHeaders = {
@@ -183,7 +183,7 @@ async function serve(request) {
   try {
     result = await fetchRange(accountId, nodeId, alignedStart, end);
   } catch {
-    return textResponse("Gagal mengambil berkas dari MEGA", 502);
+    return textResponse("Failed to fetch file from MEGA", 502);
   }
   if (!result.upstream.ok || !result.upstream.body) return textResponse("MEGA menolak permintaan unduhan (" + result.upstream.status + ")", 502);
   const keys = await loadKeys(result.info);

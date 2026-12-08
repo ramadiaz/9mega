@@ -148,7 +148,7 @@ export function Menu({ items }: { items: MenuItem[] }) {
   };
   return (
     <div ref={buttonRef} className="relative">
-      <Button small variant="ghost" aria-label="Aksi lainnya" aria-expanded={open} onClick={toggle}>
+      <Button small variant="ghost" aria-label="More actions" aria-expanded={open} onClick={toggle}>
         <IconDots size={14} />
       </Button>
       {position &&
@@ -243,7 +243,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
           <h2 className="min-w-0 truncate text-sm font-semibold text-foreground" title={title}>
             {title}
           </h2>
-          <button type="button" aria-label="Tutup" onClick={onClose} className="-mr-2 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground">
+          <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground">
             <IconX size={14} />
           </button>
         </header>
@@ -257,7 +257,7 @@ export function ConfirmButton({
   label,
   title,
   message,
-  confirmLabel = "Lanjutkan",
+  confirmLabel = "Continue",
   onConfirm,
   variant = "danger",
   small,
@@ -287,7 +287,7 @@ export function ConfirmButton({
             <div>{message}</div>
             {children}
             <div className="flex justify-end gap-2 pt-2">
-              <Button onClick={() => setOpen(false)}>Batal</Button>
+              <Button onClick={() => setOpen(false)}>Cancel</Button>
               <Button
                 variant={variant}
                 busy={busy}
@@ -337,5 +337,5 @@ export function Progress({ value, max, tone }: { value: number; max: number; ton
 }
 
 export function Spinner({ size = 16 }: { size?: number }) {
-  return <IconLoader2 size={size} className="animate-spin text-muted-foreground" aria-label="Memuat" />;
+  return <IconLoader2 size={size} className="animate-spin text-muted-foreground" aria-label="Loading" />;
 }

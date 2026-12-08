@@ -112,7 +112,7 @@ export class ZipWriter {
         onBytes(value.length);
       }
     }
-    if (written !== size) throw new Error(`Ukuran ${path} tidak sesuai rencana arsip`);
+    if (written !== size) throw new Error(`Size of ${path} does not match the archive plan`);
 
     const descriptor = new Uint8Array(zip64 ? 24 : 16);
     const dview = new DataView(descriptor.buffer);

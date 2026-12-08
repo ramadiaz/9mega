@@ -222,7 +222,7 @@ func TestInsufficientQuota(t *testing.T) {
 	}
 
 	job := s.wait(t, id)
-	if job.Status != "error" || job.Message == nil || *job.Message != "Kuota akun tujuan tidak cukup untuk menampung berkas ini" {
+	if job.Status != "error" || job.Message == nil || *job.Message != "Destination account quota is not enough for this file" {
 		t.Fatalf("job = %+v", job)
 	}
 

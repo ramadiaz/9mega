@@ -96,7 +96,7 @@ func Setup(r *web.Request) *web.Response {
 
 	switch {
 	case found && admin.TOTPEnabled:
-		return web.Abortf(http.StatusConflict, "Admin sudah dikonfigurasi")
+		return web.Abortf(http.StatusConflict, "Admin is already configured")
 	case found:
 		secret, err = keeper.DecryptString(*admin.TOTPSecret)
 		if err != nil {
@@ -152,7 +152,7 @@ func Confirm(r *web.Request) *web.Response {
 	}
 
 	if !found || admin.TOTPEnabled {
-		return web.Abortf(http.StatusConflict, "Tidak ada pengaturan admin yang menunggu konfirmasi")
+		return web.Abortf(http.StatusConflict, "No admin setup is awaiting confirmation")
 	}
 
 	step, ok, err := verifyCode(r, admin, body.Code)
@@ -161,7 +161,7 @@ func Confirm(r *web.Request) *web.Response {
 	}
 
 	if !ok {
-		return rejected(r, key, "Kode verifikasi salah")
+		return rejected(r, key, "Incorrect verification code")
 	}
 
 	if err := model.Update(r, &admin, db.Values{"totp_enabled": true, "last_totp_step": step}); err != nil {
@@ -182,7 +182,7 @@ type loginRequest struct {
 	Code     string `json:"code"`
 }
 
-const invalidCredentials = "Password atau kode verifikasi salah"
+const invalidCredentials = "Incorrect password or verification code"
 
 func Login(r *web.Request) *web.Response {
 	body, bad := support.Body[loginRequest](r)
@@ -255,7 +255,7 @@ func Password(r *web.Request) *web.Response {
 	}
 
 	if !auth.CheckPassword(r, body.Current) {
-		return web.Abortf(http.StatusForbidden, "Password saat ini salah")
+		return web.Abortf(http.StatusForbidden, "Current password is incorrect")
 	}
 
 	if err := auth.UpdatePassword(r, body.Next); err != nil {
@@ -298,7 +298,7 @@ func throttled(r *web.Request, key string) *web.Response {
 	seconds := max(int(math.Ceil(tooMany.RetryAfter.Seconds())), 1)
 	minutes := (seconds + 59) / 60
 
-	return web.Abortf(http.StatusTooManyRequests, "Terlalu banyak percobaan, coba lagi dalam %d menit", minutes).
+	return web.Abortf(http.StatusTooManyRequests, "Too many attempts, try again in %d minutes", minutes).
 		WithHeader("Retry-After", fmt.Sprint(seconds))
 }
 

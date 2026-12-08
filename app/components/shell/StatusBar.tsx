@@ -38,12 +38,12 @@ export function StatusBar() {
   return (
     <footer className="flex h-6 shrink-0 items-center justify-between gap-4 border-t border-border bg-surface px-2 text-[0.6875rem]">
       <div className="flex h-full min-w-0 items-center gap-3">
-        <Item href="/accounts" icon={<IconUsers />} label="Akun" value={`${ready}/${accounts.length}`} tone={broken > 0 ? "warn" : ready > 0 ? "ok" : undefined} title="Akun siap / total" />
-        <Item href="/accounts" icon={<IconDatabase />} label="Terpakai" value={`${formatBytes(used)} / ${formatBytes(total)}`} title="Kuota gabungan" />
-        <Item href="/transfers" icon={<IconArrowsTransferDown />} label="Transfer" value={active} tone={active > 0 ? "ok" : undefined} title="Transfer aktif" />
+        <Item href="/accounts" icon={<IconUsers />} label="Accounts" value={`${ready}/${accounts.length}`} tone={broken > 0 ? "warn" : ready > 0 ? "ok" : undefined} title="Accounts ready / total" />
+        <Item href="/accounts" icon={<IconDatabase />} label="Used" value={`${formatBytes(used)} / ${formatBytes(total)}`} title="Combined quota" />
+        <Item href="/transfers" icon={<IconArrowsTransferDown />} label="Transfers" value={active} tone={active > 0 ? "ok" : undefined} title="Active transfers" />
       </div>
       <div className="flex h-full items-center gap-3">
-        <Item icon={<IconCloud />} value={connected ? "Terhubung" : "Terputus"} tone={connected ? "ok" : "warn"} title="Koneksi event langsung" />
+        <Item icon={<IconCloud />} value={connected ? "Connected" : "Disconnected"} tone={connected ? "ok" : "warn"} title="Live event connection" />
       </div>
     </footer>
   );

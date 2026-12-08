@@ -49,7 +49,7 @@ func asciiFallback(name string) string {
 
 	fallback := strings.TrimSpace(out.String())
 	if fallback == "" || strings.Trim(fallback, "_.") == "" {
-		return "berkas"
+		return "file"
 	}
 
 	return fallback

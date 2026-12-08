@@ -35,16 +35,16 @@ export function UploadPanel({
 
   return (
     <Card
-      title="Unggah"
+      title="Upload"
       className="rounded-lg border border-border bg-card p-3"
       actions={
         <>
           {finished > 0 && (
             <Button small variant="ghost" onClick={onClear}>
-              Bersihkan selesai
+              Clear finished
             </Button>
           )}
-          <Button small variant="ghost" aria-label="Tutup panel unggah" onClick={onClose}>
+          <Button small variant="ghost" aria-label="Close upload panel" onClick={onClose}>
             <IconX size={14} />
           </Button>
         </>
@@ -52,7 +52,7 @@ export function UploadPanel({
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2 text-xs text-secondary-foreground">
-          Tujuan
+          Destination
           <select
             value={target}
             onChange={(event) => onTargetChange(event.target.value)}
@@ -67,13 +67,13 @@ export function UploadPanel({
         </label>
         <Button small variant="primary" onClick={onPickFiles}>
           <IconFileUpload size={14} />
-          Pilih berkas
+          Choose files
         </Button>
         <Button small onClick={onPickFolder}>
           <IconFolderUp size={14} />
-          Pilih folder
+          Choose folder
         </Button>
-        <span className="text-[11px] text-muted-foreground">atau seret berkas dan folder ke halaman ini</span>
+        <span className="text-[11px] text-muted-foreground">or drag files and folders onto this page</span>
       </div>
       {insufficient && (
         <div className="mb-3 flex items-start gap-2 rounded-lg bg-warn/12 px-3 py-2 text-xs text-warn">
@@ -82,7 +82,7 @@ export function UploadPanel({
         </div>
       )}
       {entries.length === 0 ? (
-        <div className="py-4 text-center text-xs text-muted-foreground">Antrean kosong</div>
+        <div className="py-4 text-center text-xs text-muted-foreground">Queue is empty</div>
       ) : (
         <ul className="divide-y divide-border">
           {entries.map((entry) => (
@@ -101,27 +101,27 @@ export function UploadPanel({
                       <Progress value={entry.loaded} max={entry.size || 1} tone="ok" />
                     </div>
                     <span className="w-24 shrink-0 text-right text-[11px] text-muted-foreground">
-                      {entry.status === "queued" ? "Menunggu" : `${formatBytes(entry.loaded)} / ${formatBytes(entry.size)}`}
+                      {entry.status === "queued" ? "Waiting" : `${formatBytes(entry.loaded)} / ${formatBytes(entry.size)}`}
                     </span>
                   </div>
                 ) : (
                   <div className={`mt-1 flex items-center gap-1 text-[11px] ${entry.status === "done" ? "text-ok" : entry.status === "error" ? "text-destructive" : "text-muted-foreground"}`}>
                     {entry.status === "done" && <IconCheck size={12} />}
-                    {entry.status === "done" ? "Selesai" : (entry.message ?? "Dibatalkan")}
+                    {entry.status === "done" ? "Done" : (entry.message ?? "Cancelled")}
                   </div>
                 )}
               </div>
               <div className="flex items-center gap-1">
                 {entry.status === "uploading" && <Spinner size={12} />}
                 {(entry.status === "uploading" || entry.status === "queued") && (
-                  <Button small variant="ghost" aria-label={`Batalkan ${entry.name}`} onClick={() => onCancel(entry.id)}>
+                  <Button small variant="ghost" aria-label={`Cancel ${entry.name}`} onClick={() => onCancel(entry.id)}>
                     <IconPlayerStop size={14} />
                   </Button>
                 )}
                 {(entry.status === "error" || entry.status === "cancelled") && (
-                  <Button small variant="ghost" aria-label={`Coba lagi ${entry.name}`} onClick={() => onRetry(entry.id)}>
+                  <Button small variant="ghost" aria-label={`Retry ${entry.name}`} onClick={() => onRetry(entry.id)}>
                     <IconRefresh size={14} />
-                    Coba lagi
+                    Retry
                   </Button>
                 )}
               </div>

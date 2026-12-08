@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "9mega",
-  description: "Router multi akun MEGA",
+  description: "Multi-account MEGA router",
   manifest: "/manifest.webmanifest",
 };
 
@@ -14,7 +14,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className="h-full antialiased">
+    <html lang="en" className="h-full antialiased">
       <body className="h-full">{children}</body>
     </html>
   );

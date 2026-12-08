@@ -73,7 +73,7 @@ func TestContentDisposition(t *testing.T) {
 		{"attachment", `a"b\c.txt`, `attachment; filename="a_b_c.txt"; filename*=UTF-8''a%22b%5Cc.txt`},
 		{"attachment", "日本.txt", `attachment; filename="__.txt"; filename*=UTF-8''%E6%97%A5%E6%9C%AC.txt`},
 		{"attachment", "a\r\nb", `attachment; filename="a__b"; filename*=UTF-8''a__b`},
-		{"attachment", "日本", `attachment; filename="berkas"; filename*=UTF-8''%E6%97%A5%E6%9C%AC`},
+		{"attachment", "日本", `attachment; filename="file"; filename*=UTF-8''%E6%97%A5%E6%9C%AC`},
 	}
 
 	for _, c := range cases {
@@ -108,8 +108,8 @@ func TestSafeName(t *testing.T) {
 		"../etc":     "__etc",
 		"a/b":        "a_b",
 		`a\b`:        "a_b",
-		"":           "berkas",
-		".":          "berkas",
+		"":           "file",
+		".":          "file",
 		"x\x00y":     "xy",
 		"  spasi  ":  "spasi",
 		"C:name.txt": "C_name.txt",

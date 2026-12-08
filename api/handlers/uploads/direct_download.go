@@ -42,11 +42,11 @@ func DirectDownload(r *web.Request) *web.Response {
 
 	entry, found := client.Entry(r.PathValue("nodeId"))
 	if !found {
-		return web.Abortf(http.StatusNotFound, "Berkas tidak ditemukan")
+		return web.Abortf(http.StatusNotFound, "File not found")
 	}
 
 	if entry.Kind != mega.KindFile {
-		return web.Abortf(http.StatusBadRequest, "Folder tidak bisa diunduh langsung, unduh sebagai ZIP")
+		return web.Abortf(http.StatusBadRequest, "Folders cannot be downloaded directly, download as ZIP")
 	}
 
 	ticket, err := client.DownloadInfo(r, entry.Handle)
@@ -82,7 +82,7 @@ func ZipPlan(r *web.Request) *web.Response {
 
 	for _, item := range body.Items {
 		if item.AccountID == "" || item.NodeID == "" {
-			return web.Abortf(http.StatusUnprocessableEntity, "Item yang dipilih tidak valid")
+			return web.Abortf(http.StatusUnprocessableEntity, "Selected item is invalid")
 		}
 
 		account, ok := loaded[item.AccountID]
@@ -99,7 +99,7 @@ func ZipPlan(r *web.Request) *web.Response {
 
 		entry, found := account.Entry(item.NodeID)
 		if !found || !library.IsNode(entry) {
-			return web.Abortf(http.StatusNotFound, "Berkas tidak ditemukan")
+			return web.Abortf(http.StatusNotFound, "File not found")
 		}
 
 		plan.walk(account, entry, "")

@@ -120,9 +120,9 @@ func TestDownloadFolderAndMissing(t *testing.T) {
 		t.Fatalf("status = %d: %s", res.Status, res.Body)
 	}
 
-	res.AssertJSON(map[string]string{"message": "Folder tidak bisa diunduh langsung, unduh sebagai ZIP"})
+	res.AssertJSON(map[string]string{"message": "Folders cannot be downloaded directly, download as ZIP"})
 
-	f.client.Get(downloadURL("h-alpha", "tidak-ada", "")).AssertNotFound().AssertJSON(map[string]string{"message": "Berkas tidak ditemukan"})
+	f.client.Get(downloadURL("h-alpha", "tidak-ada", "")).AssertNotFound().AssertJSON(map[string]string{"message": "File not found"})
 	f.client.Get(downloadURL("tidak-ada", "x", "")).AssertNotFound()
 }
 

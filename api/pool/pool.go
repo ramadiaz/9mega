@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	ExpiredMessage = "Sesi MEGA kedaluwarsa, login ulang akun ini"
+	ExpiredMessage = "MEGA session expired, sign in to this account again"
 	QuotaTTL       = 30 * time.Second
 )
 
@@ -391,7 +391,7 @@ func (p *Pool) describe(ctx context.Context, record Record) Info {
 		info.Message = ExpiredMessage
 	default:
 		info.Status = StatusError
-		info.Message = "Gagal menghubungi MEGA untuk akun ini"
+		info.Message = "Failed to reach MEGA for this account"
 	}
 
 	return info

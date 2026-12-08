@@ -5,12 +5,12 @@ Sumber kebenaran tipe TS: `app/lib/types.ts` (boleh MENAMBAH field opsional). Be
 
 ## Aturan wajib semua agent
 - Dilarang menulis komentar apa pun di kode (Go, TS, CSS, config). Tidak ada `//`, `/* */`, JSDoc, eslint-disable, ts-ignore, nolint.
-- Nama variabel, fungsi, tipe, file, route, tabel, kolom: bahasa Inggris. Teks UI dan pesan error ke user: bahasa Indonesia natural.
+- Nama variabel, fungsi, tipe, file, route, tabel, kolom: bahasa Inggris. Teks UI dan pesan error ke user: bahasa Inggris.
 - Dilarang git commit/push. Dilarang `npm run build`. Dilarang menjalankan `next dev` dan server permanen apa pun; port 3000-3002, 3111, 5432, 7777 dipakai. Untuk tes HTTP Go boleh menjalankan binary sementara di port 18787 lalu matikan dengan pasti, atau pakai test harness framework.
 - Dilarang menyentuh `app/.data/`, `app/.env.local`, `api/.env`, `api/.env.test` (jangan cetak isinya). Dilarang login ke akun MEGA asli di tes mana pun (risiko ETOOMANY); tes memakai fake.
 - Next.js 16.5.0, bukan versi lama: baca `app/node_modules/next/dist/docs/` sebelum memakai API yang tidak yakin. Tailwind v4: pakai skala bawaan sebelum arbitrary value, warna lewat token tema.
 - Laravel Go v0.2.0 (beta, Go 1.27, toolchain otomatis): JANGAN menebak API dari Laravel PHP. Baca docs terpasang di `/Users/xanny/go/pkg/mod/go.laravel.com@v0.2.0/docs/` dan skill di `api/.agents/skills/`. Verifikasi dengan `go build ./...`, `go vet ./...`, `gofmt -l .`, `go test ./...`.
-- Pola error: Go selalu membalas `{"message":"<Indonesia>"}` dengan status tepat. TS memakai `requestJson<T>(url, init, fallbackMessage)` dari `lib/api-client.ts`.
+- Pola error: Go selalu membalas `{"message":"<English>"}` dengan status tepat. TS memakai `requestJson<T>(url, init, fallbackMessage)` dari `lib/api-client.ts`.
 - Jangan menulis ulang file milik agent lain; laporkan kebutuhan di ringkasan akhir.
 - Database: Postgres lokal `postgres-local`, DB `mega_router` (dev, sudah termigrasi 3 tabel bawaan) dan `mega_router_test` (tes). Kredensial sudah ada di `api/.env` dan `api/.env.test`. Port server dev Go: 8787 (`SERVER_PORT`).
 - Referensi gaya UI: `~/development/cloudflared-gui/src/renderer/src/components/ui.tsx`, `App.tsx`, `styles.css` (dewi Selene, gelap). Port struktur dan komponennya ke tema Artemis TERANG, bukan salin warna.
@@ -59,7 +59,7 @@ Tipe merujuk `app/lib/types.ts`. `accountId` = handle user MEGA. `nodeId` = hand
 - `POST /api/files/transfer` body `{operation:"move"|"copy", items:NodeRef[], target:FolderTarget}` -> `{jobId:string|null, done:boolean}`. Satu akun: langsung (move = `m`, copy = `p` dengan key node). Lintas akun: job stream (unduh lalu unggah; move menghapus sumber setelah sukses; folder rekursif).
 - `GET /api/files/{accountId}/{nodeId}/download?inline=1` stream, `Content-Length`, `Content-Disposition` (RFC 5987 untuk nama non-ASCII), `Content-Type` dari ekstensi, `Accept-Ranges: bytes`, `Range` -> 206. Folder -> 400.
 - `POST /api/files/zip` body `{items:NodeRef[]}` -> stream ZIP (method store, ZIP64 bila perlu, folder rekursif, `arsip.zip`), pakai `archive/zip` stdlib, tanpa buffering penuh.
-- `POST /api/upload?account=auto|<id>&folder=<id|root>&name=<nama>&size=<byte>` body = byte mentah (streaming, tanpa batas ukuran, JANGAN buffer di memori/disk). `auto` memilih akun menurut `Settings.routingStrategy` yang punya ruang >= size + reserveBytes dan tidak di `excludedAccountIds`; `auto` mengabaikan `folder` (ke root akun). 507 + message Indonesia bila tidak ada yang muat. Respons `{item}`. Upload juga membuat `Job` (operation upload) supaya muncul di Transfer dan SSE.
+- `POST /api/upload?account=auto|<id>&folder=<id|root>&name=<nama>&size=<byte>` body = byte mentah (streaming, tanpa batas ukuran, JANGAN buffer di memori/disk). `auto` memilih akun menurut `Settings.routingStrategy` yang punya ruang >= size + reserveBytes dan tidak di `excludedAccountIds`; `auto` mengabaikan `folder` (ke root akun). 507 + message Inggris bila tidak ada yang muat. Respons `{item}`. Upload juga membuat `Job` (operation upload) supaya muncul di Transfer dan SSE.
 - `GET /api/jobs` -> `{jobs: Job[]}` (terbaru dulu, maks 100); `DELETE /api/jobs/{id}` batalkan; `POST /api/jobs/clear`
 - `GET /api/events` SSE (`text/event-stream`, tanpa buffering/kompresi): event `job` (Job JSON), `tree` (`{accountId}` saat tree berubah dari event `sc` MEGA atau operasi lokal), `ping` tiap 25 dtk.
 - `GET /api/settings` -> `Settings`; `PUT /api/settings` body `Settings` -> `Settings`

@@ -317,7 +317,7 @@ func outcome(err error) (string, *string) {
 
 	var failure *Failure
 
-	message := "Transfer gagal, coba lagi nanti"
+	message := "Transfer failed, try again later"
 
 	switch {
 	case errors.As(err, &failure):
@@ -325,7 +325,7 @@ func outcome(err error) (string, *string) {
 	case pool.IsExpired(err):
 		message = pool.ExpiredMessage
 	case errors.Is(err, pool.ErrNotFound):
-		message = "Akun tidak ditemukan"
+		message = "Account not found"
 	}
 
 	return StatusError, &message

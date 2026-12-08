@@ -10,14 +10,14 @@ export type NavItem = { href: string; label: string; icon: ComponentType<{ size?
 
 export const navGroups: NavItem[][] = [
   [
-    { href: "/", label: "Beranda", icon: IconLayoutDashboard },
-    { href: "/files", label: "Berkas", icon: IconFolders },
-    { href: "/transfers", label: "Transfer", icon: IconArrowsTransferDown },
-    { href: "/trash", label: "Sampah", icon: IconTrash },
+    { href: "/", label: "Home", icon: IconLayoutDashboard },
+    { href: "/files", label: "Files", icon: IconFolders },
+    { href: "/transfers", label: "Transfers", icon: IconArrowsTransferDown },
+    { href: "/trash", label: "Trash", icon: IconTrash },
   ],
   [
-    { href: "/accounts", label: "Akun", icon: IconUsers },
-    { href: "/settings", label: "Pengaturan", icon: IconSettings },
+    { href: "/accounts", label: "Accounts", icon: IconUsers },
+    { href: "/settings", label: "Settings", icon: IconSettings },
   ],
 ];
 
@@ -34,7 +34,7 @@ export function Sidebar() {
     <aside className="flex w-60 shrink-0 flex-col bg-surface pt-8">
       <div className="px-5 pb-1 pt-1">
         <div className="wordmark text-2xl leading-none">9mega</div>
-        <div className="mt-2 text-xs text-muted-foreground">Router akun MEGA</div>
+        <div className="mt-2 text-xs text-muted-foreground">MEGA account router</div>
       </div>
       <div className="art-top mb-3 shrink-0" />
       <div className="relative min-h-0 flex-1">

@@ -27,20 +27,20 @@ function AddAccountModal({ onClose }: { onClose: () => void }) {
           method: "POST",
           body: JSON.stringify({ email: email.trim(), password, label: label.trim() || email.trim(), secondFactorCode: code.trim() || undefined }),
         },
-        "Gagal menambah akun",
+        "Failed to add account",
       );
-      toast("Akun berhasil ditambahkan", "ok");
+      toast("Account added", "ok");
       await refreshAccounts();
       onClose();
     } catch (failure) {
-      setError(errorMessage(failure, "Gagal menambah akun"));
+      setError(errorMessage(failure, "Failed to add account"));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal title="Tambah akun MEGA" onClose={onClose}>
+    <Modal title="Add MEGA account" onClose={onClose}>
       <form
         className="space-y-3"
         onSubmit={(event) => {
@@ -51,20 +51,20 @@ function AddAccountModal({ onClose }: { onClose: () => void }) {
         <Field label="Email">
           <input className={inputClass} type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} required />
         </Field>
-        <Field label="Password MEGA" hint="Hanya dipakai untuk masuk sekali, tidak disimpan.">
+        <Field label="Password MEGA" hint="Only used to sign in once, not stored.">
           <input className={inputClass} type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
         </Field>
-        <Field label="Label" hint="Nama pendek untuk mengenali akun ini.">
-          <input className={inputClass} value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Contoh: MEGA 1" />
+        <Field label="Label" hint="A short name to identify this account.">
+          <input className={inputClass} value={label} onChange={(event) => setLabel(event.target.value)} placeholder="e.g. MEGA 1" />
         </Field>
-        <Field label="Kode 2FA" hint="Isi bila akun memakai verifikasi dua langkah.">
+        <Field label="2FA code" hint="Fill in if the account uses two-step verification.">
           <input className={`${inputClass} font-mono`} inputMode="numeric" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} />
         </Field>
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex justify-end gap-2 pt-1">
-          <Button onClick={onClose}>Batal</Button>
+          <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" busy={busy} disabled={!email || !password}>
-            Tambah akun
+            Add account
           </Button>
         </div>
       </form>
@@ -80,19 +80,19 @@ function RenameModal({ account, onClose }: { account: AccountSummary; onClose: (
   const submit = async () => {
     setBusy(true);
     try {
-      await requestJson(`/api/accounts/${encodeURIComponent(account.id)}`, { method: "PATCH", body: JSON.stringify({ label: label.trim() }) }, "Gagal mengganti label");
-      toast("Label diperbarui", "ok");
+      await requestJson(`/api/accounts/${encodeURIComponent(account.id)}`, { method: "PATCH", body: JSON.stringify({ label: label.trim() }) }, "Failed to rename label");
+      toast("Label updated", "ok");
       await refreshAccounts();
       onClose();
     } catch (failure) {
-      toast(errorMessage(failure, "Gagal mengganti label"), "error");
+      toast(errorMessage(failure, "Failed to rename label"), "error");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal title="Ganti label" onClose={onClose}>
+    <Modal title="Rename label" onClose={onClose}>
       <form
         className="space-y-3"
         onSubmit={(event) => {
@@ -104,9 +104,9 @@ function RenameModal({ account, onClose }: { account: AccountSummary; onClose: (
           <input className={inputClass} value={label} onChange={(event) => setLabel(event.target.value)} autoFocus />
         </Field>
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Batal</Button>
+          <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" busy={busy} disabled={!label.trim()}>
-            Simpan
+            Save
           </Button>
         </div>
       </form>
@@ -128,20 +128,20 @@ function ReloginModal({ account, onClose }: { account: AccountSummary; onClose: 
       await requestJson(
         `/api/accounts/${encodeURIComponent(account.id)}/relogin`,
         { method: "POST", body: JSON.stringify({ password, secondFactorCode: code.trim() || undefined }) },
-        "Gagal masuk ulang",
+        "Failed to sign in again",
       );
-      toast("Akun tersambung kembali", "ok");
+      toast("Account reconnected", "ok");
       await refreshAccounts();
       onClose();
     } catch (failure) {
-      setError(errorMessage(failure, "Gagal masuk ulang"));
+      setError(errorMessage(failure, "Failed to sign in again"));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal title={`Masuk ulang: ${account.label}`} onClose={onClose}>
+    <Modal title={`Sign in again: ${account.label}`} onClose={onClose}>
       <form
         className="space-y-3"
         onSubmit={(event) => {
@@ -153,14 +153,14 @@ function ReloginModal({ account, onClose }: { account: AccountSummary; onClose: 
         <Field label="Password MEGA">
           <input className={inputClass} type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} autoFocus required />
         </Field>
-        <Field label="Kode 2FA" hint="Isi bila akun memakai verifikasi dua langkah.">
+        <Field label="2FA code" hint="Fill in if the account uses two-step verification.">
           <input className={`${inputClass} font-mono`} inputMode="numeric" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} />
         </Field>
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Batal</Button>
+          <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" busy={busy} disabled={!password}>
-            Masuk ulang
+            Sign in again
           </Button>
         </div>
       </form>
@@ -177,19 +177,19 @@ export default function AccountsPage() {
 
   const remove = async (account: AccountSummary) => {
     try {
-      await requestJson(`/api/accounts/${encodeURIComponent(account.id)}`, { method: "DELETE" }, "Gagal menghapus akun");
-      toast(`Akun ${account.label} dihapus`, "ok");
+      await requestJson(`/api/accounts/${encodeURIComponent(account.id)}`, { method: "DELETE" }, "Failed to remove account");
+      toast(`Account ${account.label} removed`, "ok");
       await refreshAccounts();
     } catch (failure) {
-      toast(errorMessage(failure, "Gagal menghapus akun"), "error");
+      toast(errorMessage(failure, "Failed to remove account"), "error");
     }
   };
 
   return (
     <div>
-      <Banner art="deer" title="Akun MEGA" description="Hubungkan beberapa akun MEGA. Kuota semuanya digabung menjadi satu ruang penyimpanan." />
+      <Banner art="deer" title="MEGA accounts" description="Connect multiple MEGA accounts. Their quotas are combined into a single storage space." />
       <PageHeader
-        subtitle={`${accounts.length} akun`}
+        subtitle={`${accounts.length} accounts`}
         actions={
           <>
             <Button
@@ -200,10 +200,10 @@ export default function AccountsPage() {
                 setRefreshing(false);
               }}
             >
-              <IconRefresh size={13} /> Segarkan
+              <IconRefresh size={13} /> Refresh
             </Button>
             <Button variant="primary" onClick={() => setAdding(true)}>
-              <IconPlus size={13} /> Tambah akun
+              <IconPlus size={13} /> Add account
             </Button>
           </>
         }
@@ -214,7 +214,7 @@ export default function AccountsPage() {
             <Spinner />
           </EmptyState>
         ) : accounts.length === 0 ? (
-          <EmptyState>Belum ada akun MEGA. Tambahkan akun pertama untuk mulai.</EmptyState>
+          <EmptyState>No MEGA accounts yet. Add your first account to get started.</EmptyState>
         ) : (
           <div className="divide-y divide-border/60">
             {accounts.map((account) => (
@@ -224,7 +224,7 @@ export default function AccountsPage() {
                 title={
                   <span className="flex items-center gap-2">
                     {account.label}
-                    <Badge tone={account.status === "ready" ? "ok" : "error"}>{account.status === "ready" ? "Siap" : "Bermasalah"}</Badge>
+                    <Badge tone={account.status === "ready" ? "ok" : "error"}>{account.status === "ready" ? "Ready" : "Error"}</Badge>
                     {account.planName && <Badge>{account.planName}</Badge>}
                   </span>
                 }
@@ -232,13 +232,13 @@ export default function AccountsPage() {
                 below={
                   <div className="mt-3 max-w-xl">
                     {account.status === "error" ? (
-                      <Notice tone="error">{account.message ?? "Akun tidak dapat dihubungi"}</Notice>
+                      <Notice tone="error">{account.message ?? "Account could not be reached"}</Notice>
                     ) : account.spaceTotal ? (
                       <>
                         <Progress value={account.spaceUsed ?? 0} max={account.spaceTotal} />
                         <div className="mt-1.5 flex justify-between text-[0.6875rem] text-muted-foreground">
                           <span>
-                            {formatBytes(account.spaceUsed ?? 0)} dari {formatBytes(account.spaceTotal)} ({formatPercent(account.spaceUsed ?? 0, account.spaceTotal)})
+                            {formatBytes(account.spaceUsed ?? 0)} of {formatBytes(account.spaceTotal)} ({formatPercent(account.spaceUsed ?? 0, account.spaceTotal)})
                           </span>
                           {account.bandwidthTotal ? (
                             <span>
@@ -250,19 +250,19 @@ export default function AccountsPage() {
                     ) : null}
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button small onClick={() => setRenaming(account)}>
-                        <IconPencil size={12} /> Ganti label
+                        <IconPencil size={12} /> Rename label
                       </Button>
                       {account.status === "error" && (
                         <Button small variant="primary" onClick={() => setRelogin(account)}>
-                          <IconKey size={12} /> Masuk ulang
+                          <IconKey size={12} /> Sign in again
                         </Button>
                       )}
                       <ConfirmButton
                         small
-                        label="Hapus"
-                        title="Hapus akun"
-                        message={`Akun ${account.label} akan dilepas dari 9mega. Berkas di MEGA tidak ikut terhapus.`}
-                        confirmLabel="Hapus akun"
+                        label="Remove"
+                        title="Remove account"
+                        message={`Account ${account.label} will be disconnected from 9mega. Files on MEGA will not be deleted.`}
+                        confirmLabel="Remove account"
                         onConfirm={() => remove(account)}
                       />
                     </div>

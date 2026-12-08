@@ -11,7 +11,7 @@ func Body[T any](r *web.Request) (T, *web.Response) {
 	if err != nil {
 		var zero T
 
-		return zero, web.Abortf(http.StatusBadRequest, "Isi permintaan tidak valid")
+		return zero, web.Abortf(http.StatusBadRequest, "Invalid request body")
 	}
 
 	return body, nil

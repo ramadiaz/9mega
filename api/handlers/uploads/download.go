@@ -24,18 +24,18 @@ func Download(r *web.Request) *web.Response {
 
 	entry, found := client.Entry(r.PathValue("nodeId"))
 	if !found {
-		return web.Abortf(http.StatusNotFound, "Berkas tidak ditemukan")
+		return web.Abortf(http.StatusNotFound, "File not found")
 	}
 
 	if entry.Kind != mega.KindFile {
-		return web.Abortf(http.StatusBadRequest, "Folder tidak bisa diunduh langsung, unduh sebagai ZIP")
+		return web.Abortf(http.StatusBadRequest, "Folders cannot be downloaded directly, download as ZIP")
 	}
 
 	span, partial, err := ParseRange(r.Header.Get("Range"), entry.Size)
 	if err != nil {
 		return web.Fail(&web.Error{
 			Status:  http.StatusRequestedRangeNotSatisfiable,
-			Message: "Rentang byte yang diminta tidak valid",
+			Message: "Requested byte range is invalid",
 			Header:  http.Header{"Content-Range": {UnsatisfiedRange(entry.Size)}},
 		})
 	}

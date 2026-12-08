@@ -46,12 +46,12 @@ export function downloadSource(item: NodeId): string {
 export async function fetchDirectInfo(item: NodeId, signal?: AbortSignal): Promise<DirectInfo> {
   const response = await fetch(apiUrl(`/api/files/${encodeURIComponent(item.accountId)}/${encodeURIComponent(item.id)}/direct`), { credentials: "include", signal });
   if (!response.ok) {
-    let message = "Gagal menyiapkan unduhan";
+    let message = "Failed to prepare download";
     try {
       const data = (await response.json()) as { message?: string };
       if (data.message) message = data.message;
     } catch {
-      message = "Gagal menyiapkan unduhan";
+      message = "Failed to prepare download";
     }
     throw new Error(message);
   }

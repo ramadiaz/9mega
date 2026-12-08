@@ -57,7 +57,7 @@ func (d *fakeDialer) Login(_ context.Context, email, password, secondFactor stri
 	defer d.mu.Unlock()
 
 	if password != "benar" {
-		return nil, mega.Session{}, errors.New("password salah")
+		return nil, mega.Session{}, errors.New("wrong password")
 	}
 
 	d.logins++
@@ -387,7 +387,7 @@ func TestESIDMarksTheAccountAsErroredUntilRelogin(t *testing.T) {
 		t.Fatalf("List = %v, %v", infos, err)
 	}
 
-	if infos[0].Status != pool.StatusError || infos[0].Message != "Sesi MEGA kedaluwarsa, login ulang akun ini" || infos[0].Quota != nil {
+	if infos[0].Status != pool.StatusError || infos[0].Message != "MEGA session expired, sign in to this account again" || infos[0].Quota != nil {
 		t.Fatalf("errored account info = %+v", infos[0])
 	}
 

@@ -28,7 +28,7 @@ func Cancel(r *web.Request) *web.Response {
 	transfers.Restore(r)
 
 	if !transfers.Cancel(r.PathValue("id")) {
-		return web.Abortf(http.StatusNotFound, "Transfer tidak ditemukan")
+		return web.Abortf(http.StatusNotFound, "Transfer not found")
 	}
 
 	return support.OK()

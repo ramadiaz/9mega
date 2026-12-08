@@ -60,7 +60,7 @@ export function randomBytes(length: number): Bytes {
 }
 
 export function unpackFileKey(composite: Uint8Array): FileKeyParts {
-  if (composite.length !== 32) throw new Error("Kunci berkas tidak valid");
+  if (composite.length !== 32) throw new Error("Invalid file key");
   const aesKey = new Uint8Array(16);
   for (let index = 0; index < 16; index += 1) aesKey[index] = composite[index] ^ composite[16 + index];
   return { aesKey, nonce: composite.slice(16, 24), mac: composite.slice(24, 32) };
@@ -101,7 +101,7 @@ export function counterBlock(nonce: Uint8Array, position: number): Bytes {
 }
 
 export async function ctrApply(key: CryptoKey, nonce: Uint8Array, position: number, data: Bytes): Promise<Bytes> {
-  if (position % blockSize !== 0) throw new Error("Posisi harus kelipatan 16");
+  if (position % blockSize !== 0) throw new Error("Position must be a multiple of 16");
   if (data.length === 0) return data;
   const out = await crypto.subtle.encrypt({ name: "AES-CTR", counter: counterBlock(nonce, position), length: 64 }, key, data);
   return new Uint8Array(out);

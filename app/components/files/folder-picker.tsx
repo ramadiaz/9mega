@@ -31,13 +31,13 @@ export function FolderPicker({
     setBranches((current) => ({ ...current, [key]: { state: "loading" } }));
     const query = new URLSearchParams({ view: "browse", account: accountId });
     if (folderId) query.set("folder", folderId);
-    requestJson<{ items: FileItem[] }>(`/api/files?${query.toString()}`, undefined, "Gagal memuat folder")
+    requestJson<{ items: FileItem[] }>(`/api/files?${query.toString()}`, undefined, "Failed to load folders")
       .then((data) => {
         const folders = data.items.filter((item) => item.directory);
         setBranches((current) => ({ ...current, [key]: { state: "ready", folders } }));
       })
       .catch((error: unknown) => {
-        setBranches((current) => ({ ...current, [key]: { state: "error", message: errorMessage(error, "Gagal memuat folder") } }));
+        setBranches((current) => ({ ...current, [key]: { state: "error", message: errorMessage(error, "Failed to load folders") } }));
       });
   };
 
@@ -67,7 +67,7 @@ export function FolderPicker({
     if (branch.folders.length === 0) {
       return (
         <div className="py-1 text-[11px] text-muted-foreground" style={{ paddingLeft: `${depth * 16 + 28}px` }}>
-          Tidak ada subfolder
+          No subfolders
         </div>
       );
     }
@@ -88,7 +88,7 @@ export function FolderPicker({
         >
           <button
             type="button"
-            aria-label={expanded ? "Ciutkan" : "Buka"}
+            aria-label={expanded ? "Collapse" : "Expand"}
             aria-expanded={expanded}
             onClick={() => toggle(accountId, folderId)}
             className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
@@ -114,8 +114,8 @@ export function FolderPicker({
   const ready = accounts.filter((account) => account.status === "ready");
 
   return (
-    <div className="max-h-64 overflow-y-auto rounded-md border border-border bg-background p-1" role="tree" aria-label="Pilih folder tujuan">
-      {ready.length === 0 && <div className="px-2 py-3 text-center text-xs text-muted-foreground">Belum ada akun yang siap</div>}
+    <div className="max-h-64 overflow-y-auto rounded-md border border-border bg-background p-1" role="tree" aria-label="Choose destination folder">
+      {ready.length === 0 && <div className="px-2 py-3 text-center text-xs text-muted-foreground">No accounts ready yet</div>}
       {ready.map((account) => renderNode(account.id, null, account.label || account.email, 0))}
     </div>
   );

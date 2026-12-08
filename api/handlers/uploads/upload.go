@@ -133,18 +133,18 @@ func readParams(request *http.Request) (string, int64, *failure) {
 	if raw := strings.TrimSpace(query.Get("size")); raw != "" {
 		declared, err := strconv.ParseInt(raw, 10, 64)
 		if err != nil || declared < 0 {
-			return "", 0, rejected(http.StatusUnprocessableEntity, "Ukuran berkas tidak valid")
+			return "", 0, rejected(http.StatusUnprocessableEntity, "Invalid file size")
 		}
 
 		if request.ContentLength >= 0 && request.ContentLength != declared {
-			return "", 0, rejected(http.StatusUnprocessableEntity, "Ukuran berkas tidak sesuai dengan isi yang dikirim")
+			return "", 0, rejected(http.StatusUnprocessableEntity, "File size does not match the content sent")
 		}
 
 		size = declared
 	}
 
 	if size < 0 {
-		return "", 0, rejected(http.StatusLengthRequired, "Ukuran berkas wajib diisi")
+		return "", 0, rejected(http.StatusLengthRequired, "File size is required")
 	}
 
 	return name, size, nil
@@ -155,13 +155,13 @@ func validName(raw string) (string, *failure) {
 
 	switch {
 	case name == "":
-		return "", rejected(http.StatusUnprocessableEntity, "Nama berkas tidak boleh kosong")
+		return "", rejected(http.StatusUnprocessableEntity, "File name cannot be empty")
 	case strings.Contains(name, "/"):
-		return "", rejected(http.StatusUnprocessableEntity, "Nama berkas tidak boleh mengandung tanda /")
+		return "", rejected(http.StatusUnprocessableEntity, "File name cannot contain /")
 	case strings.ContainsFunc(name, func(char rune) bool { return char < 0x20 || char == 0x7f }):
-		return "", rejected(http.StatusUnprocessableEntity, "Nama berkas mengandung karakter yang tidak diizinkan")
+		return "", rejected(http.StatusUnprocessableEntity, "File name contains disallowed characters")
 	case len([]rune(name)) > nameLimit:
-		return "", rejected(http.StatusUnprocessableEntity, "Nama berkas terlalu panjang (maksimal 255 karakter)")
+		return "", rejected(http.StatusUnprocessableEntity, "File name is too long (maximum 255 characters)")
 	}
 
 	return name, nil
@@ -172,7 +172,7 @@ func (u *uploader) resolve(ctx context.Context, accounts *pool.Pool, request *ht
 
 	accountID := strings.TrimSpace(query.Get("account"))
 	if accountID == "" {
-		return target{}, nil, rejected(http.StatusUnprocessableEntity, "Akun tujuan wajib diisi")
+		return target{}, nil, rejected(http.StatusUnprocessableEntity, "Destination account is required")
 	}
 
 	settings, err := models.LoadSettings(ctx)
@@ -209,7 +209,7 @@ func (u *uploader) automatic(ctx context.Context, accounts *pool.Pool, settings 
 	}
 
 	if len(ready) == 0 {
-		return target{}, nil, rejected(http.StatusConflict, "Belum ada akun MEGA yang siap dipakai")
+		return target{}, nil, rejected(http.StatusConflict, "No MEGA account is ready to use yet")
 	}
 
 	u.mu.Lock()
@@ -228,7 +228,7 @@ func (u *uploader) automatic(ctx context.Context, accounts *pool.Pool, settings 
 	u.mu.Unlock()
 
 	if !ok {
-		return target{}, nil, rejected(http.StatusInsufficientStorage, "Tidak ada akun dengan ruang kosong yang cukup untuk berkas ini")
+		return target{}, nil, rejected(http.StatusInsufficientStorage, "No account has enough free space for this file")
 	}
 
 	release := u.releaser(chosen, size)
@@ -266,7 +266,7 @@ func (u *uploader) specific(ctx context.Context, accounts *pool.Pool, settings m
 
 	if folder != "" && folder != "root" {
 		if !isLiveFolder(client, folder) {
-			return target{}, nil, rejected(http.StatusNotFound, "Folder tujuan tidak ditemukan")
+			return target{}, nil, rejected(http.StatusNotFound, "Destination folder not found")
 		}
 
 		parent = folder
@@ -289,7 +289,7 @@ func (u *uploader) specific(ctx context.Context, accounts *pool.Pool, settings m
 	u.mu.Unlock()
 
 	if !fits {
-		return target{}, nil, rejected(http.StatusInsufficientStorage, "Ruang penyimpanan akun "+label+" tidak cukup untuk berkas ini")
+		return target{}, nil, rejected(http.StatusInsufficientStorage, "Storage space of account "+label+" is not enough for this file")
 	}
 
 	return target{accountID: accountID, label: label, parent: parent, client: client}, u.releaser(accountID, size), nil
@@ -359,7 +359,7 @@ func (u *uploader) send(job *transfer.Handle, accounts *pool.Pool, destination t
 
 	switch {
 	case ctx.Err() != nil || errors.Is(err, context.Canceled):
-		return mega.Entry{}, &failure{status: http.StatusConflict, message: "Unggahan dibatalkan", err: context.Canceled}
+		return mega.Entry{}, &failure{status: http.StatusConflict, message: "Upload cancelled", err: context.Canceled}
 	case body.failed != nil:
 		return mega.Entry{}, &failure{status: http.StatusBadRequest, message: body.failed.Error(), err: err}
 	}
@@ -375,9 +375,9 @@ type feed struct {
 }
 
 var (
-	errShort = errors.New("Isi unggahan lebih pendek dari ukuran yang dinyatakan")
-	errLong  = errors.New("Isi unggahan lebih panjang dari ukuran yang dinyatakan")
-	errCut   = errors.New("Unggahan terputus sebelum selesai")
+	errShort = errors.New("Upload content is shorter than the declared size")
+	errLong  = errors.New("Upload content is longer than the declared size")
+	errCut   = errors.New("Upload was cut off before finishing")
 )
 
 func (f *feed) Read(p []byte) (int, error) {

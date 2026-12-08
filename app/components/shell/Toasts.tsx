@@ -15,7 +15,7 @@ export function Toasts() {
           }`}
         >
           <span className="flex-1 whitespace-pre-wrap break-words">{item.message}</span>
-          <button type="button" aria-label="Tutup" className="cursor-pointer" onClick={() => dismissToast(item.id)}>
+          <button type="button" aria-label="Close" className="cursor-pointer" onClick={() => dismissToast(item.id)}>
             <IconX size={13} />
           </button>
         </div>

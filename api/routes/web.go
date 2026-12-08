@@ -24,7 +24,7 @@ func register(route *routing.Router, origins []string) {
 	Protected(api)
 
 	api.Fallback(func(*web.Request) *web.Response {
-		return web.Abortf(http.StatusNotFound, "Data tidak ditemukan")
+		return web.Abortf(http.StatusNotFound, "Data not found")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

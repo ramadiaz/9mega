@@ -53,8 +53,8 @@ export function pickerSupported(): boolean {
 
 export async function openFileSink(name: string): Promise<ZipSink> {
   const picker = (window as unknown as PickerWindow).showSaveFilePicker;
-  if (!picker) throw new Error("Peramban tidak mendukung penyimpanan langsung ke disk");
-  const handle = await picker.call(window, { suggestedName: name, types: [{ description: "Arsip ZIP", accept: { "application/zip": [".zip"] } }] });
+  if (!picker) throw new Error("This browser does not support saving directly to disk");
+  const handle = await picker.call(window, { suggestedName: name, types: [{ description: "ZIP archive", accept: { "application/zip": [".zip"] } }] });
   const stream = await handle.createWritable();
   const writer = stream.getWriter();
   return {
@@ -92,15 +92,15 @@ export async function fetchZipPlan(items: NodeRef[]): Promise<ZipPlan> {
       body: JSON.stringify({ items }),
     });
   } catch {
-    throw new ApiRequestError("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.", 0);
+    throw new ApiRequestError("Cannot reach the server. Check your connection and try again.", 0);
   }
   if (!response.ok) {
-    let message = "Gagal menyiapkan arsip ZIP";
+    let message = "Failed to prepare ZIP archive";
     try {
       const data = (await response.json()) as { message?: string };
       if (data.message) message = data.message;
     } catch {
-      message = "Gagal menyiapkan arsip ZIP";
+      message = "Failed to prepare ZIP archive";
     }
     throw new ApiRequestError(message, response.status);
   }
@@ -132,7 +132,7 @@ export async function downloadZipDirect(items: NodeRef[], hooks: ZipHooks): Prom
   let blob: ReturnType<typeof blobSink> | null = null;
   if (pickerSupported()) {
     try {
-      sink = await openFileSink("arsip.zip");
+      sink = await openFileSink("archive.zip");
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
       sink = null;
@@ -147,7 +147,7 @@ export async function downloadZipDirect(items: NodeRef[], hooks: ZipHooks): Prom
   }
   if (!sink) {
     if (plan.totalBytes >= gibibyte) {
-      hooks.onNotice("Arsip besar dan peramban tidak bisa menyimpan langsung ke disk, memakai jalur lewat server.");
+      hooks.onNotice("The archive is large and the browser cannot save directly to disk, using the server route.");
       await hooks.proxyToBlob();
       return "fallback";
     }
@@ -173,7 +173,7 @@ export async function downloadZipDirect(items: NodeRef[], hooks: ZipHooks): Prom
     await sink.abort();
     publish({ active: false, done: 0, total: 0, current: "", fileIndex: 0, fileCount: 0 });
     if (isNetworkFailure(error) && done === 0) {
-      hooks.onNotice("Peramban tidak dapat menjangkau MEGA secara langsung, memakai jalur lewat server.");
+      hooks.onNotice("The browser cannot reach MEGA directly, using the server route.");
       await hooks.proxyToBlob();
       return "fallback";
     }
@@ -184,7 +184,7 @@ export async function downloadZipDirect(items: NodeRef[], hooks: ZipHooks): Prom
     const url = URL.createObjectURL(blob.result());
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "arsip.zip";
+    anchor.download = "archive.zip";
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();

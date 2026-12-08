@@ -9,12 +9,12 @@ export function formatBytes(value: number | null | undefined): string {
     index += 1;
   }
   const digits = index === 0 || size >= 100 ? 0 : size >= 10 ? 1 : 2;
-  return `${size.toLocaleString("id-ID", { maximumFractionDigits: digits })} ${units[index]}`;
+  return `${size.toLocaleString("en-US", { maximumFractionDigits: digits })} ${units[index]}`;
 }
 
 export function formatDate(unixSeconds: number | null | undefined): string {
   if (!unixSeconds) return "-";
-  return new Date(unixSeconds * 1000).toLocaleString("id-ID", {
+  return new Date(unixSeconds * 1000).toLocaleString("en-US", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -26,5 +26,5 @@ export function formatDate(unixSeconds: number | null | undefined): string {
 export function formatPercent(used: number, total: number): string {
   if (!total || total <= 0) return "0%";
   const value = (used / total) * 100;
-  return `${value.toLocaleString("id-ID", { maximumFractionDigits: value < 10 ? 1 : 0 })}%`;
+  return `${value.toLocaleString("en-US", { maximumFractionDigits: value < 10 ? 1 : 0 })}%`;
 }
