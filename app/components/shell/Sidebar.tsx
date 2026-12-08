@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
-import { IconArrowsTransferDown, IconFolders, IconLayoutDashboard, IconSettings, IconTrash, IconUsers } from "@tabler/icons-react";
+import { IconArrowsTransferDown, IconFolders, IconLayoutDashboard, IconPlugConnected, IconSettings, IconTrash, IconUsers } from "@tabler/icons-react";
 import { useApp } from "@/lib/app-context";
 
 export type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number }> };
@@ -17,6 +17,7 @@ export const navGroups: NavItem[][] = [
   ],
   [
     { href: "/accounts", label: "Accounts", icon: IconUsers },
+    { href: "/integrations", label: "Integrations", icon: IconPlugConnected },
     { href: "/settings", label: "Settings", icon: IconSettings },
   ],
 ];

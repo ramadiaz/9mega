@@ -94,3 +94,22 @@ Alasan: VPS 20 Mbps dengan ingress/egress berbayar. Master key, sid, privk TIDAK
 
 ### Salin/pindah lintas akun tanpa byte lewat mana pun
 Server: akun sumber `Export` (command `l`, simpan apakah link sudah ada sebelumnya), akun target `Import` (command `p` dengan node `{t:0, ph, a, k}`; `k` = kunci 32B dienkripsi master key target, `a` = atribut terenkripsi dengan kunci berkas), lalu cabut link sumber hanya bila kita yang membuatnya. Pindah = Import sukses lalu `Trash` sumber. Folder: buat folder rekursif di target, Import file per folder sebagai batch. Jika Import gagal (mis. kuota, rate), fallback stream lama.
+
+## Integration adapter (external apps, bearer token)
+Apps outside the dashboard (for example the photo backup app) talk to `/api/integrations/v1/*` with `Authorization: Bearer 9mt_...`. No cookie, no TOTP. Tokens are issued per client by the admin (`POST /api/integrations/clients` body `{name, rootPath?}` -> `{client, token}`, token shown once; `GET` lists; `DELETE /api/integrations/clients/{id}` revokes) or by `go run . integration:create <name> --root=Photos/Phone`. Only the SHA-256 of the token is stored. Each client is confined to its `rootPath` folder and sees only files it uploaded.
+- `GET /api/integrations/v1/ping` -> `{client, apiVersion}`
+- `POST /api/integrations/v1/files/check` body `{externalIds:[<=500]}` -> `{existing:[...]}`
+- `PUT /api/integrations/v1/files/{externalId}?name=&path=&capturedAt=&mimeType=` body = raw bytes with `Content-Length` -> 201 `{file, duplicate:false}`; same `externalId` again -> 200 `{file, duplicate:true}` without re-upload. `externalId` matches `[A-Za-z0-9._-]{1,128}`. Account is chosen by the routing settings; folders under `rootPath/path` are created on demand; a name clash gets `-<externalId prefix>` before the extension.
+- `GET /api/integrations/v1/files?limit=&cursor=` -> `{files, nextCursor}` (newest first)
+- `GET /api/integrations/v1/files/{externalId}/content` stream with `Range`
+- `DELETE /api/integrations/v1/files/{externalId}` -> moves the MEGA node to trash and forgets the mapping
+
+### Integration direct upload (bytes never touch the VPS)
+The device holds only a random per-file key; the MEGA master key and sid stay on the server. Same chunk/CBC-MAC/AES-CTR scheme as the browser upload above (`app/lib/mega-crypto.ts`, `direct-upload.ts`).
+- `POST /api/integrations/v1/files/{externalId}/init` body `{name, path?, size, capturedAt?, mimeType?}` -> 201 `{duplicate:false, sessionId, uploadUrl, name, expiresAt}`; 200 `{duplicate:true, file}` if already stored; 409 if an upload for the same id is in flight; 507 if no account fits.
+- Device encrypts and `POST {uploadUrl}/{offset}` per chunk straight to MEGA storage; the last chunk reply is the completion token.
+- `PATCH /api/integrations/v1/uploads/{sessionId}` body `{bytesDone}` -> `{ok:true}` (optional progress)
+- `POST /api/integrations/v1/uploads/{sessionId}/complete` body `{completion, key, nonce, mac}` (base64url, 16/8/8 bytes) -> 201 `{file, duplicate:false}`
+- `DELETE /api/integrations/v1/uploads/{sessionId}` -> cancel
+- `GET /api/integrations/v1/files/{externalId}/direct` -> `{url, size, name, key, mime, inlineSafe}` for direct, device-side decrypted download
+`PUT /files/{externalId}` (bytes through the server) stays as a fallback.

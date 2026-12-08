@@ -94,3 +94,11 @@ export type AuthStatus = {
   pendingTotp: boolean;
   authenticated: boolean;
 };
+
+export type IntegrationClient = {
+  id: string;
+  name: string;
+  rootPath: string;
+  lastUsedAt: string | null;
+  createdAt: string;
+};
