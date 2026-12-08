@@ -1,6 +1,7 @@
 package security
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -24,33 +25,47 @@ func (RequireAdmin) Handle(r *web.Request, next web.Next) *web.Response {
 	return next(r)
 }
 
-type SameOrigin struct{}
+type SameOrigin struct {
+	Allowed []string
+}
 
-func (SameOrigin) Handle(r *web.Request, next web.Next) *web.Response {
+func (m SameOrigin) Handle(r *web.Request, next web.Next) *web.Response {
 	switch r.Method {
 	case http.MethodGet, http.MethodHead, http.MethodOptions:
 		return next(r)
 	}
 
-	if !fromSameOrigin(r) {
+	if !m.permits(r) {
 		return web.Abortf(http.StatusForbidden, CrossOriginMessage)
 	}
 
 	return next(r)
 }
 
-func fromSameOrigin(r *web.Request) bool {
-	if site := r.Header.Get("Sec-Fetch-Site"); site != "" {
-		return site == "same-origin" || site == "none"
-	}
-
+func (m SameOrigin) permits(r *web.Request) bool {
 	origin := r.Header.Get("Origin")
 	if origin == "" {
-		return true
+		switch r.Header.Get("Sec-Fetch-Site") {
+		case "", "same-origin", "none":
+			return true
+		}
+
+		return false
 	}
 
-	parsed, err := url.Parse(origin)
-	if err != nil || parsed.Host == "" {
+	normalized, err := NormalizeOrigin(origin)
+	if err != nil {
+		return false
+	}
+
+	for _, allowed := range m.Allowed {
+		if allowed == normalized {
+			return true
+		}
+	}
+
+	parsed, err := url.Parse(normalized)
+	if err != nil {
 		return false
 	}
 
@@ -61,4 +76,39 @@ func fromSameOrigin(r *web.Request) bool {
 	}
 
 	return false
+}
+
+func NormalizeOrigin(raw string) (string, error) {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return "", fmt.Errorf("%q isn't a valid origin", raw)
+	}
+
+	scheme := strings.ToLower(parsed.Scheme)
+	if (scheme != "http" && scheme != "https") || parsed.Host == "" || parsed.User != nil ||
+		(parsed.Path != "" && parsed.Path != "/") || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", fmt.Errorf("%q isn't an origin like https://example.com", raw)
+	}
+
+	return scheme + "://" + strings.ToLower(parsed.Host), nil
+}
+
+func ParseOrigins(raw string) ([]string, error) {
+	var origins []string
+
+	for item := range strings.SplitSeq(raw, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+
+		origin, err := NormalizeOrigin(item)
+		if err != nil {
+			return nil, err
+		}
+
+		origins = append(origins, origin)
+	}
+
+	return origins, nil
 }

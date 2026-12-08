@@ -11,8 +11,14 @@ import (
 	"app/security"
 )
 
-func Web(route *routing.Router, cfg *config.Config) {
-	api := route.Prefix("/api").JSON().Middleware(security.SameOrigin{})
+func Web(origins []string) func(*routing.Router, *config.Config) {
+	return func(route *routing.Router, cfg *config.Config) {
+		register(route, origins)
+	}
+}
+
+func register(route *routing.Router, origins []string) {
+	api := route.Prefix("/api").JSON().Middleware(security.SameOrigin{Allowed: origins})
 
 	admin.RegisterPublic(api)
 	Protected(api)
