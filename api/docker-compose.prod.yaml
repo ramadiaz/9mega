@@ -1,3 +1,5 @@
+name: 9mega
+
 services:
   9mega-api:
     container_name: 9mega-api
