@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>9mega Integration API</title>
+<style>
+:root{--bg:#e6ebe6;--fg:#121a14;--card:#dae0da;--muted:#d0d8d1;--mfg:#717872;--border:#bcc6bc;--ring:#3f6b4c;--bad:#b8322f;--warn:#8a6d1f;--code:#121a14;--codefg:#e6ebe6}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--border)}
+nav h1{font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 4px}
+nav .ver{color:var(--mfg);font-size:12px;margin-bottom:18px}
+nav a{display:block;color:var(--fg);text-decoration:none;padding:3px 8px;border-radius:5px;font-size:13px}
+nav a:hover{background:var(--muted)}
+nav .group{margin:14px 8px 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mfg)}
+nav a.sub{padding-left:18px;font-size:12.5px;color:#2b362e}
+main{padding:36px 40px 120px;min-width:0}
+section{margin-bottom:56px}
+h2{font-size:22px;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+h3{font-size:16px;margin:30px 0 8px}
+h4{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mfg);margin:18px 0 6px}
+p,li{max-width:78ch}
+code{font:12.5px/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--muted);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);color:var(--codefg);padding:14px 16px;border-radius:8px;overflow:auto;margin:8px 0 16px;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:12.5px}
+pre button{position:absolute;top:8px;right:8px;background:#2b362e;color:var(--codefg);border:0;border-radius:5px;padding:2px 8px;font-size:11px;cursor:pointer}
+table{border-collapse:collapse;width:100%;margin:8px 0 16px;font-size:13px}
+th,td{text-align:left;padding:6px 10px;border:1px solid var(--border);vertical-align:top}
+th{background:var(--muted);font-weight:600}
+.endpoint{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin:10px 0}
+.endpoint code{background:none;padding:0;font-size:13px}
+.m{font:600 11px/1 ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:4px;color:#fff;min-width:54px;text-align:center}
+.GET{background:#3f6b4c}.POST{background:#2f5d8a}.PUT{background:#8a6d1f}.PATCH{background:#6b4c8a}.DELETE{background:#b8322f}
+.auth{margin-left:auto;font-size:11px;color:var(--mfg)}
+.note{border-left:3px solid var(--ring);background:var(--card);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.note.warn{border-color:var(--warn)}
+.note.bad{border-color:var(--bad)}
+.note b:first-child{display:block;margin-bottom:2px}
+.pill{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:var(--muted);border:1px solid var(--border)}
+@media(max-width:860px){.layout{grid-template-columns:1fr}nav{position:static;height:auto;border:0}main{padding:20px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<h1>9mega</h1>
+<div class="ver">Integration API v1</div>
+<div class="group">Start</div>
+<a href="#overview">Overview</a>
+<a href="#quickstart">Quickstart</a>
+<a href="#authentication">Authentication</a>
+<a href="#security">Security model</a>
+<div class="group">Conventions</div>
+<a href="#conventions">Requests and errors</a>
+<a href="#identity">Identity and idempotency</a>
+<a href="#folders">Folders and names</a>
+<div class="group">Device API</div>
+<a href="#ping">GET /ping</a>
+<a href="#check">POST /files/check</a>
+<a href="#init">POST /files/{id}/init</a>
+<a href="#progress">PATCH /uploads/{session}</a>
+<a href="#complete">POST /uploads/{session}/complete</a>
+<a href="#cancel">DELETE /uploads/{session}</a>
+<a href="#put">PUT /files/{id}</a>
+<a href="#list">GET /files</a>
+<a href="#content">GET /files/{id}/content</a>
+<a href="#direct">GET /files/{id}/direct</a>
+<a href="#remove">DELETE /files/{id}</a>
+<div class="group">Direct transfer</div>
+<a href="#flow">Upload flow</a>
+<a href="#crypto">Encryption spec</a>
+<a href="#vector">Test vector</a>
+<a href="#download">Download and decrypt</a>
+<div class="group">Admin API</div>
+<a href="#clients">Client management</a>
+<div class="group">Reference</div>
+<a href="#errors">Error reference</a>
+<a href="#limits">Limits</a>
+<a href="#examples">Examples</a>
+<a href="#operations">Operations</a>
+</nav>
+<main>
+
+<section id="overview">
+<h2>Overview</h2>
+<p>The Integration API lets another app store files in the 9mega MEGA pool without holding any MEGA credential. 9mega picks the MEGA account with enough room, creates the folders, and remembers which file belongs to which client. The first consumer is a phone photo backup app.</p>
+<p>Two transfer modes exist. <b>Direct</b> is the default and the one to use: the device encrypts the file itself and sends the bytes straight to MEGA storage, so the 9mega server only exchanges small JSON messages. <b>Proxy</b> (<code>PUT</code>) sends the raw file through the server and is a fallback.</p>
+<table>
+<tr><th>Base path</th><td><code>/api/integrations/v1</code></td></tr>
+<tr><th>Auth</th><td><code>Authorization: Bearer 9mt_...</code></td></tr>
+<tr><th>Format</th><td>JSON in and out (<code>Content-Type: application/json</code>), except <code>PUT</code> body and file content</td></tr>
+<tr><th>Time</th><td>Unix seconds, integers</td></tr>
+<tr><th>Binary encoding</th><td>base64url without padding</td></tr>
+</table>
+</section>
+
+<section id="quickstart">
+<h2>Quickstart</h2>
+<ol>
+<li>Create a client and copy its token (shown once). From the dashboard open <b>Integrations</b>, or run <code>go run . integration:create Photos --root=Photos/Pixel</code> on the server.</li>
+<li>Call <code>GET /ping</code> with the token to confirm access.</li>
+<li>For every local file compute a stable <code>externalId</code>, then call <code>POST /files/check</code> in batches of up to 500 and skip those that already exist.</li>
+<li>For each missing file run the direct upload flow: <code>init</code>, send encrypted chunks to <code>uploadUrl</code>, then <code>complete</code>.</li>
+</ol>
+<pre><code>curl -s https://API_HOST/api/integrations/v1/ping \
+  -H "Authorization: Bearer $TOKEN"</code></pre>
+</section>
+
+<section id="authentication">
+<h2>Authentication</h2>
+<p>Every device endpoint needs <code>Authorization: Bearer &lt;token&gt;</code>. Tokens start with <code>9mt_</code> and are created per client. A client is one app install or one purpose, for example <i>Photos Pixel</i>. Use a separate client per device so one lost phone can be revoked alone.</p>
+<ul>
+<li>No cookie, no TOTP, no CSRF header. The dashboard session cookie does <b>not</b> work on device endpoints, and the device token does <b>not</b> work on admin endpoints.</li>
+<li>A revoked token is rejected immediately with <code>401</code>.</li>
+<li>Browser apps are not the target. Device endpoints are not opened to cross-origin browser calls unless the origin is listed in <code>CORS_ALLOWED_ORIGINS</code>.</li>
+</ul>
+</section>
+
+<section id="security">
+<h2>Security model</h2>
+<h4>What guards the API</h4>
+<table>
+<tr><th>Layer</th><th>Guard</th></tr>
+<tr><td>Transport</td><td>HTTPS terminated at Nginx Proxy Manager. Always call the API over HTTPS, the token is a bearer secret.</td></tr>
+<tr><td>Authentication</td><td>Bearer middleware on all <code>/api/integrations/v1/*</code>. The token is looked up by SHA-256 hash and must not be revoked. Only the hash is stored, so a database leak does not reveal tokens.</td></tr>
+<tr><td>Token entropy</td><td>32 random bytes from a CSPRNG, prefixed <code>9mt_</code> (about 256 bits).</td></tr>
+<tr><td>Brute force</td><td>Invalid or missing tokens are limited to 20 per 15 minutes per client IP. Past that, further invalid tokens get <code>429</code> with <code>Retry-After</code>. A valid token is never blocked by this limit, so one noisy IP cannot lock out real clients.</td></tr>
+<tr><td>Isolation</td><td>Every query is scoped by client id. A client can only see, download, or delete files it uploaded. Another client's <code>externalId</code> returns <code>404</code>.</td></tr>
+<tr><td>Confinement</td><td>A client writes only below its <code>rootPath</code>. Paths with <code>..</code>, control characters, or backslashes are rejected.</td></tr>
+<tr><td>Admin API</td><td>Creating, listing, and revoking clients needs the dashboard admin session (password + TOTP, httpOnly SameSite=Strict cookie, same-origin check on writes).</td></tr>
+<tr><td>MEGA secrets</td><td>MEGA master key, session id, and passwords never reach a client. Devices only hold a random per-file key.</td></tr>
+</table>
+<div class="note warn"><b>Protect the token</b>Treat it like a password. Store it in the Android Keystore or iOS Keychain, never in source control or logs. If it leaks, revoke the client from the dashboard and create a new one.</div>
+<div class="note"><b>File confidentiality</b>MEGA stores the file encrypted. The per-file key is wrapped with the account master key on the server so 9mega can still serve the file back. Anyone with the bearer token can ask for the file key of that client's files through <code>/direct</code>.</div>
+</section>
+
+<section id="conventions">
+<h2>Requests and errors</h2>
+<p>Send <code>Content-Type: application/json</code> for JSON bodies. Every error has the same shape and a correct HTTP status:</p>
+<pre><code>{ "message": "Human readable English message" }</code></pre>
+<p>Treat the status code as the contract and the message as display text. Messages can change, and a few messages that come from shared MEGA error handling are still Indonesian.</p>
+<table>
+<tr><th>Status</th><th>Meaning</th></tr>
+<tr><td>200 / 201</td><td>OK / created</td></tr>
+<tr><td>400</td><td>Malformed body</td></tr>
+<tr><td>401</td><td>Token missing, invalid, or revoked</td></tr>
+<tr><td>404</td><td>Unknown file or upload session (also for another client's file)</td></tr>
+<tr><td>409</td><td>Upload for this file already in progress, or the MEGA account needs a fresh login</td></tr>
+<tr><td>411</td><td><code>PUT</code> without <code>Content-Length</code></td></tr>
+<tr><td>422</td><td>Validation failed</td></tr>
+<tr><td>429</td><td>Too many invalid tokens, or MEGA rate limit. Honor <code>Retry-After</code></td></tr>
+<tr><td>502</td><td>MEGA could not be reached</td></tr>
+<tr><td>507</td><td>No MEGA account has enough free space</td></tr>
+</table>
+</section>
+
+<section id="identity">
+<h2>Identity and idempotency</h2>
+<p><code>externalId</code> is the id <b>your app</b> gives a file. It must match <code>[A-Za-z0-9._-]{1,128}</code> and be stable: the same file must always produce the same id, otherwise it is uploaded twice.</p>
+<ul>
+<li>Uniqueness is per client: <code>(client, externalId)</code>.</li>
+<li>Uploading an id that already exists never uploads again. <code>init</code> and <code>PUT</code> answer <code>200</code> with <code>"duplicate": true</code>.</li>
+<li>Two uploads of the same id at the same time: the second <code>init</code> gets <code>409</code>.</li>
+<li>For phone photos a good id is <code>sha256(bytes)</code> in hex (64 chars), or <code>&lt;deviceId&gt;-&lt;mediaStoreId&gt;</code> if hashing every file is too slow. A content hash also deduplicates the same photo shared from two apps.</li>
+</ul>
+</section>
+
+<section id="folders">
+<h2>Folders and names</h2>
+<p>The destination folder is <code>rootPath</code> (set on the client) + <code>/</code> + the request <code>path</code>. Missing folders are created. Example: root <code>Photos/Pixel</code> and path <code>2026/12</code> gives <code>Photos/Pixel/2026/12</code>.</p>
+<ul>
+<li><code>name</code> is required, at most 255 characters, no <code>/</code>, no control characters.</li>
+<li>If the same name already exists in that folder (a different file), the stored name gets a suffix before the extension: <code>IMG_0001-a1b2c3d4.jpg</code>. The final name is returned in the response.</li>
+<li>The account is chosen by the routing strategy and reserve set in dashboard Settings. Files of one client can land in different MEGA accounts. Folder structure is created in whichever account is chosen.</li>
+<li>Do not rename or move these files inside the dashboard if you want your app to keep tracking them. Deleting from the dashboard is detected on the next <code>direct</code> or <code>content</code> call as <code>404</code>.</li>
+</ul>
+</section>
+
+<section id="ping">
+<h2>Device API</h2>
+<h3>GET /ping</h3>
+<div class="endpoint"><span class="m GET">GET</span><code>/api/integrations/v1/ping</code><span class="auth">Bearer</span></div>
+<p>Checks the token and returns the client it belongs to.</p>
+<pre><code>{
+  "client": { "id": "9f2c...", "name": "Photos Pixel", "rootPath": "Photos/Pixel" },
+  "apiVersion": 1
+}</code></pre>
+</section>
+
+<section id="check">
+<h3>POST /files/check</h3>
+<div class="endpoint"><span class="m POST">POST</span><code>/api/integrations/v1/files/check</code><span class="auth">Bearer</span></div>
+<p>Tells which ids are already stored, so the app only uploads the rest. Send up to 500 ids per call.</p>
+<pre><code>// request
+{ "externalIds": ["a1...", "b2...", "c3..."] }
+
+// 200
+{ "existing": ["a1...", "c3..."] }</code></pre>
+<p>Errors: <code>422</code> if the list is empty or longer than 500.</p>
+</section>
+
+<section id="init">
+<h3>POST /files/{externalId}/init</h3>
+<div class="endpoint"><span class="m POST">POST</span><code>/api/integrations/v1/files/{externalId}/init</code><span class="auth">Bearer</span></div>
+<p>Starts a direct upload. The server chooses the MEGA account, creates folders, reserves the space, and returns a storage URL for the encrypted chunks.</p>
+<h4>Body</h4>
+<table>
+<tr><th>Field</th><th>Type</th><th></th><th>Description</th></tr>
+<tr><td>name</td><td>string</td><td>required</td><td>File name with extension</td></tr>
+<tr><td>size</td><td>integer</td><td>required</td><td>Exact plaintext size in bytes, <code>0</code> allowed</td></tr>
+<tr><td>path</td><td>string</td><td>optional</td><td>Sub folder below the client root, such as <code>2026/12</code></td></tr>
+<tr><td>capturedAt</td><td>integer</td><td>optional</td><td>When the photo was taken, unix seconds</td></tr>
+<tr><td>mimeType</td><td>string</td><td>optional</td><td>Defaults to a type guessed from the extension</td></tr>
+</table>
+<h4>Responses</h4>
+<pre><code>// 201 new upload
+{
+  "duplicate": false,
+  "sessionId": "5c1d...",
+  "uploadUrl": "https://gfs270n123.userstorage.mega.co.nz/ul/....",
+  "name": "IMG_0001.jpg",
+  "expiresAt": 1765100000
+}
+
+// 200 already stored, nothing to do
+{ "duplicate": true, "file": { ...see File object } }</code></pre>
+<p>Errors: <code>409</code> an upload for this id is already running, <code>422</code> invalid name/size/path, <code>507</code> no account has room.</p>
+<p>The session lives 6 hours. Space is reserved until you call <code>complete</code>, <code>DELETE</code>, or the session expires. Always cancel an upload you abandon.</p>
+</section>
+
+<section id="progress">
+<h3>PATCH /uploads/{sessionId}</h3>
+<div class="endpoint"><span class="m PATCH">PATCH</span><code>/api/integrations/v1/uploads/{sessionId}</code><span class="auth">Bearer</span></div>
+<p>Optional. Reports bytes sent so the upload appears in the dashboard Transfers page. Send at most once per second.</p>
+<pre><code>{ "bytesDone": 1048576 }   // 200 { "ok": true }</code></pre>
+</section>
+
+<section id="complete">
+<h3>POST /uploads/{sessionId}/complete</h3>
+<div class="endpoint"><span class="m POST">POST</span><code>/api/integrations/v1/uploads/{sessionId}/complete</code><span class="auth">Bearer</span></div>
+<p>Call after the last chunk. The server turns the upload into a real MEGA node using the completion token and the file key parts.</p>
+<table>
+<tr><th>Field</th><th>Size</th><th>Description</th></tr>
+<tr><td>completion</td><td>text</td><td>The text returned by MEGA storage for the <b>last</b> chunk</td></tr>
+<tr><td>key</td><td>16 bytes</td><td>The random AES key, base64url</td></tr>
+<tr><td>nonce</td><td>8 bytes</td><td>The random CTR nonce, base64url</td></tr>
+<tr><td>mac</td><td>8 bytes</td><td>The file MAC computed while encrypting, base64url</td></tr>
+</table>
+<pre><code>// 201
+{ "duplicate": false, "file": { ...File object } }</code></pre>
+<p>Errors: <code>404</code> unknown or already completed session, <code>422</code> a field has the wrong length or encoding. A failed <code>complete</code> consumes the session, so start again with <code>init</code>.</p>
+</section>
+
+<section id="cancel">
+<h3>DELETE /uploads/{sessionId}</h3>
+<div class="endpoint"><span class="m DELETE">DELETE</span><code>/api/integrations/v1/uploads/{sessionId}</code><span class="auth">Bearer</span></div>
+<p>Cancels the session and releases the reserved space. Always <code>200 {"ok": true}</code>, also for an unknown session.</p>
+</section>
+
+<section id="put">
+<h3>PUT /files/{externalId}</h3>
+<div class="endpoint"><span class="m PUT">PUT</span><code>/api/integrations/v1/files/{externalId}?name=&amp;path=&amp;capturedAt=&amp;mimeType=</code><span class="auth">Bearer</span></div>
+<p>Fallback proxy upload: the body is the raw file and the server encrypts and forwards it. The bytes pass through the 9mega server (limited bandwidth), so prefer the direct flow. Needs a <code>Content-Length</code> header, chunked bodies get <code>411</code>.</p>
+<pre><code>curl -X PUT "https://API_HOST/api/integrations/v1/files/$ID?name=IMG_0001.jpg&amp;path=2026/12&amp;capturedAt=1765000000" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: image/jpeg" \
+  --data-binary @IMG_0001.jpg</code></pre>
+<p>Response is <code>201 {"file", "duplicate": false}</code>, or <code>200</code> with <code>"duplicate": true</code> when the id already exists.</p>
+</section>
+
+<section id="list">
+<h3>GET /files</h3>
+<div class="endpoint"><span class="m GET">GET</span><code>/api/integrations/v1/files?limit=&amp;cursor=</code><span class="auth">Bearer</span></div>
+<p>Lists this client's files, newest upload first. <code>limit</code> is 1 to 200 (default 200). Pass the <code>nextCursor</code> of the previous page as <code>cursor</code>. <code>nextCursor</code> is <code>null</code> on the last page.</p>
+<pre><code>{
+  "files": [ { ...File object } ],
+  "nextCursor": "412"
+}</code></pre>
+<h4>File object</h4>
+<table>
+<tr><th>Field</th><th>Description</th></tr>
+<tr><td>externalId</td><td>Your id</td></tr>
+<tr><td>name</td><td>Final stored name (may carry a suffix)</td></tr>
+<tr><td>path</td><td>Full folder path in MEGA, including the client root</td></tr>
+<tr><td>size</td><td>Bytes</td></tr>
+<tr><td>mimeType</td><td>MIME type</td></tr>
+<tr><td>capturedAt</td><td>Capture time, unix seconds, <code>0</code> if not given</td></tr>
+<tr><td>uploadedAt</td><td>When 9mega stored it, unix seconds</td></tr>
+</table>
+</section>
+
+<section id="content">
+<h3>GET /files/{externalId}/content</h3>
+<div class="endpoint"><span class="m GET">GET</span><code>/api/integrations/v1/files/{externalId}/content</code><span class="auth">Bearer</span></div>
+<p>Streams the decrypted file through the server. Supports <code>Range</code> (<code>206</code>), <code>Content-Length</code>, <code>Accept-Ranges</code>, and a proper <code>Content-Type</code>. Handy for debugging and small previews, but bytes pass through the server. For the app, use <code>/direct</code>.</p>
+</section>
+
+<section id="direct">
+<h3>GET /files/{externalId}/direct</h3>
+<div class="endpoint"><span class="m GET">GET</span><code>/api/integrations/v1/files/{externalId}/direct</code><span class="auth">Bearer</span></div>
+<p>Returns a MEGA storage URL and the file key so the device downloads the encrypted bytes straight from MEGA and decrypts them locally. See <a href="#download">Download and decrypt</a>.</p>
+<pre><code>{
+  "url": "https://gfs270n123.userstorage.mega.co.nz/dl/....",
+  "size": 2480113,
+  "name": "IMG_0001.jpg",
+  "key": "base64url, 32 bytes",
+  "mime": "image/jpeg",
+  "inlineSafe": true
+}</code></pre>
+<p>The response is <code>Cache-Control: no-store</code>. The URL is temporary, fetch a new one when it stops working.</p>
+</section>
+
+<section id="remove">
+<h3>DELETE /files/{externalId}</h3>
+<div class="endpoint"><span class="m DELETE">DELETE</span><code>/api/integrations/v1/files/{externalId}</code><span class="auth">Bearer</span></div>
+<p>Moves the MEGA file to the account's rubbish bin and forgets the id, so the same id can be uploaded again. The file can still be restored from the dashboard Trash until it is emptied. <code>404</code> if the id is unknown.</p>
+</section>
+
+<section id="flow">
+<h2>Direct transfer</h2>
+<h3>Upload flow</h3>
+<pre><code>device                         9mega API                    MEGA storage
+  | POST /files/check  -------&gt; |                              |
+  | &lt;------ existing ids ------ |                              |
+  | POST /files/{id}/init -----&gt; | picks account, PrepareUpload |
+  | &lt;-- sessionId, uploadUrl --- |                              |
+  | encrypt chunk, POST {uploadUrl}/{offset} -----------------&gt; |
+  | &lt;---------------------------- 200 (last chunk: completion text)
+  | POST /uploads/{s}/complete -&gt; | creates the MEGA node        |
+  | &lt;------------ File ------- |                              |</code></pre>
+<ol>
+<li>Pick a random 16 byte AES key and a random 8 byte nonce. Never reuse them across files.</li>
+<li>Split the file into chunks with the layout below.</li>
+<li>For each chunk, in order: update the file MAC with the <b>plaintext</b>, encrypt with AES-CTR, then <code>POST</code> the ciphertext to <code>{uploadUrl}/{chunkOffset}</code> with the raw bytes as body. Use the <code>https</code> form of <code>uploadUrl</code>.</li>
+<li>A chunk answer that is only digits with a minus sign (for example <code>-3</code>) is a MEGA error code. Retry that chunk a few times with backoff, then cancel. A network failure can be retried the same way.</li>
+<li>The answer to the <b>last</b> chunk is the completion text. For a 0 byte file post an empty body to <code>{uploadUrl}/0</code>.</li>
+<li>Call <code>complete</code> with that text, the key, the nonce, and the final MAC.</li>
+</ol>
+<p>Chunks must be sent in ascending order. MEGA storage allows cross-origin calls and needs no auth header, so do not add any headers other than the body.</p>
+</section>
+
+<section id="crypto">
+<h3>Encryption spec</h3>
+<h4>Chunk layout</h4>
+<p>Chunk <i>i</i> (starting at 1) has size <code>i * 131072</code> bytes for <i>i</i> from 1 to 8, then <code>1048576</code> for all later chunks. The last chunk is whatever remains. The offset of a chunk is the sum of the sizes before it. Total chunks for 3,000,017 bytes: 7.</p>
+<h4>Content encryption: AES-128-CTR</h4>
+<ul>
+<li>Key: the 16 byte AES key.</li>
+<li>Counter block (16 bytes): <code>nonce (8 bytes) || blockIndex (8 bytes, big endian)</code> where <code>blockIndex = chunkOffset / 16</code>.</li>
+<li>Chunk offsets are always multiples of 16, so each chunk can be encrypted on its own by starting its counter at its own block index.</li>
+</ul>
+<h4>File MAC (integrity)</h4>
+<ol>
+<li>For each chunk: run AES-128-CBC over the plaintext with IV <code>nonce || nonce</code> (16 bytes) and no padding scheme beyond zero fill: pad the chunk with zero bytes up to a multiple of 16. The chunk MAC is the <b>last</b> 16 byte ciphertext block.</li>
+<li>Keep a 16 byte accumulator, start at zero. For each chunk in order: <code>accumulator = AES-ECB-encrypt(key, accumulator XOR chunkMac)</code>.</li>
+<li>After the last chunk the 8 byte file MAC is: <code>mac[0..3] = acc[0..3] XOR acc[4..7]</code> and <code>mac[4..7] = acc[8..11] XOR acc[12..15]</code>.</li>
+<li>Send <code>key</code>, <code>nonce</code>, and this <code>mac</code> in <code>complete</code>. For an empty file the accumulator stays zero and the MAC is 8 zero bytes.</li>
+</ol>
+<div class="note warn"><b>Get this exactly right</b>If the MAC is wrong MEGA still accepts the upload, but the file fails its integrity check on download. Validate your implementation against the test vector before uploading real photos.</div>
+</section>
+
+<section id="vector">
+<h3>Test vector</h3>
+<p>Both a Node reference and the Go server implementation produce the same values for this input, so use it to check your own code.</p>
+<table>
+<tr><th>Plaintext</th><td>3,000,017 bytes, byte <i>i</i> = <code>(i * 31 + 7) &amp; 0xFF</code></td></tr>
+<tr><th>AES key</th><td><code>000102030405060708090a0b0c0d0e0f</code> (hex)</td></tr>
+<tr><th>Nonce</th><td><code>a1a2a3a4a5a6a7a8</code> (hex)</td></tr>
+<tr><th>Chunks</th><td>7</td></tr>
+<tr><th>File MAC</th><td><code>8dfd8cb9f6562175</code> (hex)</td></tr>
+<tr><th>SHA-256 of all ciphertext chunks concatenated</th><td><code>23f92a88ed51f9b95603741712a29def4f6c0e32c6cf2b7c30d6da4621557626</code></td></tr>
+</table>
+<h4>Reference implementation (Node 18+, no dependencies)</h4>
+<pre><code>import { createCipheriv } from "node:crypto";
+
+const BLOCK = 16;
+
+export function chunkLayout(size) {
+  const out = [];
+  let position = 0;
+  for (let i = 1; position &lt; size; i += 1) {
+    const length = Math.min(i &lt;= 8 ? i * 131072 : 1048576, size - position);
+    out.push({ position, length });
+    position += length;
+  }
+  return out;
+}
+
+export function encryptFile(plain, aesKey, nonce) {
+  const macIv = Buffer.concat([nonce, nonce]);
+  let acc = Buffer.alloc(BLOCK);
+  const chunks = [];
+
+  for (const { position, length } of chunkLayout(plain.length)) {
+    const slice = plain.subarray(position, position + length);
+    const padded = Buffer.concat([slice, Buffer.alloc((BLOCK - (length % BLOCK)) % BLOCK)]);
+    const cbc = createCipheriv("aes-128-cbc", aesKey, macIv).setAutoPadding(false);
+    const enc = Buffer.concat([cbc.update(padded), cbc.final()]);
+    const chunkMac = enc.subarray(enc.length - BLOCK);
+    const mixed = Buffer.alloc(BLOCK);
+    for (let i = 0; i &lt; BLOCK; i += 1) mixed[i] = acc[i] ^ chunkMac[i];
+    const ecb = createCipheriv("aes-128-ecb", aesKey, null).setAutoPadding(false);
+    acc = Buffer.concat([ecb.update(mixed), ecb.final()]);
+
+    const counter = Buffer.alloc(BLOCK);
+    nonce.copy(counter, 0);
+    counter.writeBigUInt64BE(BigInt(position / BLOCK), 8);
+    const ctr = createCipheriv("aes-128-ctr", aesKey, counter);
+    chunks.push({ position, body: Buffer.concat([ctr.update(slice), ctr.final()]) });
+  }
+
+  const mac = Buffer.alloc(8);
+  for (let i = 0; i &lt; 4; i += 1) {
+    mac[i] = acc[i] ^ acc[4 + i];
+    mac[4 + i] = acc[8 + i] ^ acc[12 + i];
+  }
+  return { chunks, mac };
+}</code></pre>
+</section>
+
+<section id="download">
+<h3>Download and decrypt</h3>
+<ol>
+<li>Call <code>GET /files/{id}/direct</code> to get <code>url</code>, <code>size</code>, and <code>key</code>.</li>
+<li>Decode <code>key</code> (base64url) into 32 bytes <code>k</code>. The AES key is <code>k[0..15] XOR (k[16..23] || k[24..31])</code>, the nonce is <code>k[16..23]</code>, the stored MAC is <code>k[24..31]</code>.</li>
+<li>Fetch the encrypted bytes with <code>GET {url}/{start}-{end}</code> (inclusive end). It answers <code>200</code>, not <code>206</code>, and still returns only that range. Use <code>https</code>.</li>
+<li>Decrypt with AES-128-CTR, counter <code>nonce || (start / 16)</code>. If <code>start</code> is not a multiple of 16, start the request at the previous multiple and drop the extra leading bytes after decrypting.</li>
+<li>The MAC can only be verified when the whole file is read. For a full download run the MAC steps above over the decrypted plaintext and compare with <code>k[24..31]</code>.</li>
+</ol>
+</section>
+
+<section id="clients">
+<h2>Admin API</h2>
+<h3>Client management</h3>
+<p>These endpoints use the dashboard admin session (cookie), not a device token. The dashboard <b>Integrations</b> page uses them. Changing writes need a same-origin request.</p>
+<div class="endpoint"><span class="m POST">POST</span><code>/api/integrations/clients</code><span class="auth">Admin session</span></div>
+<pre><code>// request
+{ "name": "Photos Pixel", "rootPath": "Photos/Pixel" }
+
+// 201
+{
+  "client": { "id": "9f2c...", "name": "Photos Pixel", "rootPath": "Photos/Pixel", "lastUsedAt": null, "revokedAt": null, "createdAt": "2026-12-08T10:00:00Z" },
+  "token": "9mt_...."
+}</code></pre>
+<p><code>token</code> appears only in this response. <code>name</code> is 1 to 80 characters. <code>rootPath</code> is optional.</p>
+<div class="endpoint"><span class="m GET">GET</span><code>/api/integrations/clients</code><span class="auth">Admin session</span></div>
+<p>Active clients, oldest first: <code>{ "clients": [ ... ] }</code>. Never includes tokens.</p>
+<div class="endpoint"><span class="m DELETE">DELETE</span><code>/api/integrations/clients/{id}</code><span class="auth">Admin session</span></div>
+<p>Revokes the token immediately. Files already uploaded stay in MEGA. <code>404</code> if the client is unknown or already revoked.</p>
+<h4>Command line</h4>
+<pre><code>go run . integration:create "Photos Pixel" --root=Photos/Pixel
+# docker
+docker compose -f docker-compose.prod.yaml run --rm 9mega-api ./app integration:create "Photos Pixel" --root=Photos/Pixel</code></pre>
+</section>
+
+<section id="errors">
+<h2>Error reference</h2>
+<table>
+<tr><th>Status</th><th>Message</th><th>What to do</th></tr>
+<tr><td>401</td><td>Integration token is missing or invalid</td><td>Stop and ask the user for a new token. Do not retry in a loop, failures are rate limited.</td></tr>
+<tr><td>429</td><td>Too many invalid tokens, try again in N seconds</td><td>Wait <code>Retry-After</code> seconds.</td></tr>
+<tr><td>429</td><td>MEGA rate limit message (text may be Indonesian)</td><td>Back off with exponential delay.</td></tr>
+<tr><td>409</td><td>An upload for this file is already in progress</td><td>Wait or cancel the old session, then retry.</td></tr>
+<tr><td>409</td><td>MEGA session expired, sign in to this account again</td><td>Tell the user to re-login that account from the dashboard.</td></tr>
+<tr><td>404</td><td>Upload session not found</td><td>Session expired or already completed. Run <code>init</code> again (it returns duplicate if it did finish).</td></tr>
+<tr><td>422</td><td>File name cannot be empty / contain / / invalid characters</td><td>Fix the input, do not retry unchanged.</td></tr>
+<tr><td>422</td><td>Folder path is invalid</td><td>Remove <code>..</code>, backslashes, control characters.</td></tr>
+<tr><td>507</td><td>No account has enough free space for this file</td><td>Pause the backup and notify the user to add storage.</td></tr>
+<tr><td>502</td><td>Could not reach MEGA (text may be Indonesian)</td><td>Retry later with backoff.</td></tr>
+</table>
+</section>
+
+<section id="limits">
+<h2>Limits</h2>
+<table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>File size</td><td>No server limit. Bounded by free space in a single MEGA account.</td></tr>
+<tr><td>Ids per <code>/files/check</code></td><td>500</td></tr>
+<tr><td><code>/files</code> page size</td><td>200</td></tr>
+<tr><td>Upload session lifetime</td><td>6 hours</td></tr>
+<tr><td>Invalid token attempts</td><td>20 per 15 minutes per IP</td></tr>
+<tr><td><code>externalId</code></td><td>1 to 128 chars of <code>A-Z a-z 0-9 . _ -</code></td></tr>
+<tr><td>File name</td><td>1 to 255 chars</td></tr>
+<tr><td>Uploads are not resumable</td><td>A broken upload restarts from the first chunk with a new <code>init</code>.</td></tr>
+</table>
+</section>
+
+<section id="examples">
+<h2>Examples</h2>
+<h3>Backup loop</h3>
+<pre><code>for batch in chunks(localFiles, 500):
+    existing = POST /files/check { externalIds: ids(batch) }
+    for file in batch where file.id not in existing:
+        session = POST /files/{file.id}/init { name, size, path, capturedAt, mimeType }
+        if session.duplicate: continue
+        key, nonce = random(16), random(8)
+        for chunk in chunkLayout(file.size):
+            cipher = ctrEncrypt(key, nonce, chunk)
+            mac.update(chunk)
+            text = POST {session.uploadUrl}/{chunk.position} body=cipher   // retry 3x
+        POST /uploads/{session.sessionId}/complete { completion: text, key, nonce, mac }</code></pre>
+<h3>Check a token with curl</h3>
+<pre><code>curl -i https://API_HOST/api/integrations/v1/ping -H "Authorization: Bearer 9mt_..."</code></pre>
+<h3>Start a direct upload with curl</h3>
+<pre><code>curl -s -X POST "https://API_HOST/api/integrations/v1/files/test-1/init" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"test.jpg","size":4096,"path":"2026/12","capturedAt":1765000000}'</code></pre>
+</section>
+
+<section id="operations">
+<h2>Operations</h2>
+<ul>
+<li><b>Migrations:</b> <code>go run . migrate</code> creates <code>integration_clients</code> and <code>integration_files</code>.</li>
+<li><b>Revoking:</b> from the dashboard Integrations page or <code>DELETE /api/integrations/clients/{id}</code>.</li>
+<li><b>Reverse proxy:</b> the Nginx Proxy Manager snippet in <code>deploy/</code> already disables buffering and request size limits, which <code>PUT</code> uploads need. Direct uploads do not touch the proxy for file bytes.</li>
+<li><b>Monitoring:</b> uploads show in the dashboard Transfers page while running. <code>lastUsedAt</code> of a client is updated at most once a minute.</li>
+<li><b>Contract:</b> this page mirrors the Integration sections of <code>CONTRACT.md</code>.</li>
+</ul>
+</section>
+
+</main>
+</div>
+<script>
+document.querySelectorAll("pre").forEach(function(pre){
+  var b=document.createElement("button");
+  b.textContent="Copy";
+  b.onclick=function(){navigator.clipboard.writeText(pre.querySelector("code").innerText).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1200)})};
+  pre.appendChild(b);
+});
+</script>
+</body>
+</html>
