@@ -10,6 +10,7 @@ import (
 	"app/handlers/library"
 	"app/handlers/support"
 	"app/mega"
+	"app/pool"
 	"app/services"
 )
 
@@ -49,6 +50,10 @@ func DirectDownload(r *web.Request) *web.Response {
 		return web.Abortf(http.StatusBadRequest, "Folders cannot be downloaded directly, download as ZIP")
 	}
 
+	return DirectInfo(r, accounts, accountID, client, entry)
+}
+
+func DirectInfo(r *web.Request, accounts *pool.Pool, accountID string, client mega.Client, entry mega.Entry) *web.Response {
 	ticket, err := client.DownloadInfo(r, entry.Handle)
 	if err != nil {
 		return library.Fail(accounts, accountID, err)

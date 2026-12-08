@@ -22,7 +22,7 @@ type Item struct {
 }
 
 var kindByExtension = map[string]string{
-	"jpg": "image", "jpeg": "image", "png": "image", "gif": "image", "webp": "image", "bmp": "image", "svg": "image", "heic": "image", "avif": "image", "tiff": "image", "ico": "image",
+	"jpg": "image", "jpeg": "image", "png": "image", "gif": "image", "webp": "image", "bmp": "image", "svg": "image", "heic": "image", "heif": "image", "avif": "image", "tiff": "image", "ico": "image",
 	"mp4": "video", "mkv": "video", "mov": "video", "avi": "video", "webm": "video", "wmv": "video", "flv": "video", "m4v": "video", "mpg": "video", "mpeg": "video",
 	"mp3": "audio", "wav": "audio", "flac": "audio", "aac": "audio", "ogg": "audio", "m4a": "audio", "opus": "audio", "wma": "audio",
 	"pdf": "document", "doc": "document", "docx": "document", "xls": "document", "xlsx": "document", "ppt": "document", "pptx": "document", "txt": "document", "md": "document", "rtf": "document", "odt": "document", "csv": "document", "epub": "document",
@@ -31,7 +31,7 @@ var kindByExtension = map[string]string{
 }
 
 var mimeByExtension = map[string]string{
-	"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "gif": "image/gif", "webp": "image/webp", "svg": "image/svg+xml", "bmp": "image/bmp", "avif": "image/avif",
+	"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "gif": "image/gif", "webp": "image/webp", "svg": "image/svg+xml", "bmp": "image/bmp", "avif": "image/avif", "heic": "image/heic", "heif": "image/heif",
 	"mp4": "video/mp4", "m4v": "video/mp4", "webm": "video/webm", "mov": "video/quicktime", "mkv": "video/x-matroska",
 	"mp3": "audio/mpeg", "wav": "audio/wav", "flac": "audio/flac", "aac": "audio/aac", "ogg": "audio/ogg", "m4a": "audio/mp4", "opus": "audio/ogg",
 	"pdf": "application/pdf", "txt": "text/plain; charset=utf-8", "md": "text/plain; charset=utf-8", "json": "application/json", "html": "text/plain; charset=utf-8", "csv": "text/csv; charset=utf-8",

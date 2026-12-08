@@ -10,6 +10,7 @@ import (
 	"app/catalog"
 	"app/handlers/library"
 	"app/mega"
+	"app/pool"
 	"app/services"
 )
 
@@ -27,6 +28,10 @@ func Download(r *web.Request) *web.Response {
 		return web.Abortf(http.StatusNotFound, "File not found")
 	}
 
+	return Serve(r, accounts, accountID, client, entry)
+}
+
+func Serve(r *web.Request, accounts *pool.Pool, accountID string, client mega.Client, entry mega.Entry) *web.Response {
 	if entry.Kind != mega.KindFile {
 		return web.Abortf(http.StatusBadRequest, "Folders cannot be downloaded directly, download as ZIP")
 	}

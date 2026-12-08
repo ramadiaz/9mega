@@ -29,6 +29,8 @@ type uploader struct {
 	mu      sync.Mutex
 	last    string
 	pending map[string]int64
+
+	placement sync.Mutex
 }
 
 func newUploader() *uploader {
@@ -92,6 +94,21 @@ func (u *uploader) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 
 	defer release()
 
+	entry, bad := u.transmit(ctx, accounts, destination, w, request, name, size)
+	if bad != nil {
+		if ctx.Err() == nil {
+			reply(w, bad.status, map[string]string{"message": bad.message})
+		}
+
+		return
+	}
+
+	reply(w, http.StatusOK, map[string]any{
+		"item": catalog.ItemOf(destination.accountID, destination.label, entry, destination.client.RootHandle()),
+	})
+}
+
+func (u *uploader) transmit(ctx context.Context, accounts *pool.Pool, destination target, w http.ResponseWriter, request *http.Request, name string, size int64) (mega.Entry, *failure) {
 	job := services.From(ctx).Transfers.Start(ctx, transfer.Spec{
 		Operation:   "upload",
 		Title:       name,
@@ -104,20 +121,14 @@ func (u *uploader) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 	if bad != nil {
 		job.Finish(&transfer.Failure{Message: bad.message, Err: bad.err})
 
-		if ctx.Err() == nil {
-			reply(w, bad.status, map[string]string{"message": bad.message})
-		}
-
-		return
+		return mega.Entry{}, bad
 	}
 
 	accounts.InvalidateQuota(destination.accountID)
 	job.ItemDone()
 	job.Finish(nil)
 
-	reply(w, http.StatusOK, map[string]any{
-		"item": catalog.ItemOf(destination.accountID, destination.label, entry, destination.client.RootHandle()),
-	})
+	return entry, nil
 }
 
 func readParams(request *http.Request) (string, int64, *failure) {
